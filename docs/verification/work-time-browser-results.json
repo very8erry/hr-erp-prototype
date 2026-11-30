@@ -49,7 +49,9 @@
       "name": "native calculation, rendered wage evidence and personal XLSX",
       "status": "PASS",
       "detail": {
-        "columns": 91
+        "columns": 119,
+        "statementHtmlAndPdf": true,
+        "payrollSnapshotsPreserved": true
       }
     },
     {

@@ -1,9 +1,10 @@
+import {wageStatementAudit} from './wageStatementAudit'
 import type {PayrollRow} from './payrollColumns'
 const names:Record<string,string>={P101:'기본급',P104:'식대',P105:'자가운전보조비',P108:'직책수당',P109:'자격수당',P110:'직무수당',P111:'해외근무수당',P120:'연장수당',P121:'야간수당',P122:'휴일수당',P130:'정기상여',P131:'성과상여',P132:'소급지급',P133:'기타지급',P134:'연차수당',P135:'보육수당',P136:'출산지원금',P137:'실비정산',P138:'과세수당',P139:'비과세수당',P140:'무급차감',P141:'연구활동비',T101:'소득세',T102:'지방소득세',T103:'국민연금',T104:'건강보험',T105:'장기요양',T106:'고용보험',T107:'기타공제'}
 const deductionNames:Record<string,string>={nationalPension:'국민연금',healthInsurance:'건강보험',longTermCareInsurance:'장기요양',employmentInsurance:'고용보험',localIncomeTax:'지방소득세',incomeTax:'소득세'}
 export function wageStatementFields({entry,result,run}:PayrollRow):[string,string|number][]{
  if(!result)return [['명세서 확인','급여 계산 전']]
- const fields:[string,string|number][]=[],name=(code:string)=>run.itemSnapshot?.find(i=>i.code===code)?.name??names[code]??code
+ const fields:[string,string|number][]=wageStatementAudit({entry,result,run}).map(c=>['명세서 필수 확인 · '+c.label,(c.ok?'확인':'검토 필요')+' · '+c.detail]),name=(code:string)=>run.itemSnapshot?.find(i=>i.code===code)?.name??names[code]??code
  fields.push(['산출 기본급',result.basePay])
  if(result.appliedItemAmounts){
   const amounts=Object.entries(result.appliedItemAmounts).filter(([code])=>code.startsWith('P'))

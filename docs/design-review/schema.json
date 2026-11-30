@@ -4555,175 +4555,193 @@
   },
   "PremiumTimeBasis": {
     "source": "src/modules/attendance/attendanceBasis.ts",
-    "line": 6,
+    "line": 7,
     "fields": [
       {
         "name": "date",
         "optional": false,
         "type": "string",
-        "line": 6
+        "line": 7
       },
       {
         "name": "ordinaryMonthlyHours",
         "optional": false,
         "type": "number",
-        "line": 6
+        "line": 7
       },
       {
         "name": "contractKind",
         "optional": false,
         "type": "WorkContract['kind']",
-        "line": 6
+        "line": 7
       },
       {
         "name": "overtimeHours",
         "optional": false,
         "type": "number",
-        "line": 6
+        "line": 7
       },
       {
         "name": "nightHours",
         "optional": false,
         "type": "number",
-        "line": 6
+        "line": 7
       },
       {
         "name": "holidayHours",
         "optional": false,
         "type": "number",
-        "line": 6
+        "line": 7
       },
       {
         "name": "holidayOvertimeHours",
         "optional": false,
         "type": "number",
-        "line": 6
+        "line": 7
       }
     ]
   },
   "AttendanceBasis": {
     "source": "src/modules/attendance/attendanceBasis.ts",
-    "line": 7,
+    "line": 8,
     "fields": [
+      {
+        "name": "plannedBreakHours",
+        "optional": true,
+        "type": "number",
+        "line": 8
+      },
+      {
+        "name": "recordedBreakHours",
+        "optional": true,
+        "type": "number",
+        "line": 8
+      },
+      {
+        "name": "breakSourceState",
+        "optional": true,
+        "type": "'COMPLETE'|'PARTIAL'|'MISSING'|'INCONSISTENT'",
+        "line": 8
+      },
       {
         "name": "actualHoursKnown",
         "optional": true,
         "type": "boolean",
-        "line": 7
+        "line": 8
       },
       {
         "name": "paidLeaveHoursKnown",
         "optional": true,
         "type": "boolean",
-        "line": 7
+        "line": 8
       },
       {
         "name": "weeklyHours",
         "optional": true,
         "type": "number",
-        "line": 7
+        "line": 8
       },
       {
         "name": "timeRuleVersion",
         "optional": true,
         "type": "string",
-        "line": 7
+        "line": 8
       },
       {
         "name": "timeFormulas",
         "optional": true,
         "type": "Record<string,string>",
-        "line": 7
+        "line": 8
       },
       {
         "name": "premiumTimes",
         "optional": true,
         "type": "PremiumTimeBasis[]",
-        "line": 7
+        "line": 8
       },
       {
         "name": "contracts",
         "optional": false,
         "type": "WorkContract[]",
-        "line": 7
+        "line": 8
       },
       {
         "name": "contractIds",
         "optional": false,
         "type": "string[]",
-        "line": 7
+        "line": 8
       },
       {
         "name": "plannedDays",
         "optional": false,
         "type": "number",
-        "line": 7
+        "line": 8
       },
       {
         "name": "plannedHours",
         "optional": false,
         "type": "number",
-        "line": 7
+        "line": 8
       },
       {
         "name": "ordinaryMonthlyHours",
         "optional": false,
         "type": "number",
-        "line": 7
+        "line": 8
       },
       {
         "name": "actualHours",
         "optional": false,
         "type": "number",
-        "line": 7
+        "line": 8
       },
       {
         "name": "paidWeeklyRestHours",
         "optional": false,
         "type": "number",
-        "line": 7
+        "line": 8
       },
       {
         "name": "paidHolidayHours",
         "optional": false,
         "type": "number",
-        "line": 7
+        "line": 8
       },
       {
         "name": "paidLeaveHours",
         "optional": false,
         "type": "number",
-        "line": 7
+        "line": 8
       },
       {
         "name": "paidOtherHours",
         "optional": false,
         "type": "number",
-        "line": 7
+        "line": 8
       },
       {
         "name": "unpaidShortfallHours",
         "optional": false,
         "type": "number",
-        "line": 7
+        "line": 8
       },
       {
         "name": "missingDates",
         "optional": false,
         "type": "string[]",
-        "line": 7
+        "line": 8
       },
       {
         "name": "weeklyRest",
         "optional": false,
         "type": "{date:string;hours:number;status:'ELIGIBLE'|'NOT_ELIGIBLE'|'REVIEW'}[]",
-        "line": 7
+        "line": 8
       },
       {
         "name": "warnings",
         "optional": false,
         "type": "string[]",
-        "line": 7
+        "line": 8
       }
     ]
   },

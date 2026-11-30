@@ -1,5 +1,5 @@
 {
-  "version": "2026-11-30.1",
+  "version": "2026-12-01.1",
   "scope": "공지 첨부를 기반으로 한 HR 실습 기준. 기존 문서는 검토안이며 법정 신고·승인 완료로 바꾸지 않음.",
   "sources": [
     {
@@ -44,7 +44,7 @@
     },
     {
       "file": "src/modules/attendance/attendanceBasis.ts",
-      "sha256": "800caae0ee8e5351ec6d8d3f08b02f0be17e78c67ee7239a1ed5ed6c1e332bae"
+      "sha256": "c91d3a10b871ccaae5e17a83b9ded0dbcd7239d4d3b5f140902d8363c98e6e4a"
     },
     {
       "file": "src/modules/payroll/workTimeRules.ts",
@@ -52,7 +52,15 @@
     },
     {
       "file": "src/modules/payroll/wageStatement.ts",
-      "sha256": "5a18753953b1571198b6a8415c7cc755c1c43ff5819b280facb44007d91a92e9"
+      "sha256": "dca2594f3fb735108be23f60d66702ea0539b8e515c1fad2df6c62e4ec2647c7"
+    },
+    {
+      "file": "src/modules/attendance/timeBreakdown.ts",
+      "sha256": "6ebf24dde2d7050005076d7143841db468f2c2f509fc8d2cecd1229397faad5d"
+    },
+    {
+      "file": "src/modules/payroll/wageStatementAudit.ts",
+      "sha256": "3ab07db965eee36b9d6f717cfa43a99b8eda0ba040379be3887a6065d19cbe60"
     }
   ],
   "workflow": [

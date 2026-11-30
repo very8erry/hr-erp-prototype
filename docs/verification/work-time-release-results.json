@@ -1,16 +1,10 @@
 {
-  "date": "2026-11-30",
-  "base": "962bfe20cfd162cd8fb52aa471fc6419b3a325bf",
+  "date": "2026-12-01",
   "command": "npm run build",
-  "passGroups": 119,
+  "status": "PASS",
+  "passGroups": 123,
   "staticChecks": 33,
-  "releasePassed": true,
-  "vitePassed": true,
-  "warnings": [
-    "chunk >500 kB",
-    "masterEdit static and dynamic import"
-  ],
-  "lines": [
+  "results": [
     "✅ 다운로드 팝업·샘플",
     "✅ 확정 저장·잠금",
     "✅ 급여 조회 버튼·일괄수정 재확인",
@@ -162,8 +156,14 @@
     "PASS exact requested A/B/C examples and paid/unpaid/benefit sick leave separation",
     "PASS real source extraction and draft/approved separation; read-only old monthly projection preserves all stores",
     "PASS actual wage components, time/rate evidence, manual override, legacy unknowns, paid locks and backup restoration",
-    "PASS design code fingerprints, requirement IDs, ERD type links, read-only HTML and reviewed manual files",
-    "Release verification passed: v0.7.9",
-    "✓ built in 3.81s"
+    "PASS actual monthly breaks exclude days off and leave, without changing the 209 denominator",
+    "PASS 209 derivation, break exclusion, 157-contract preservation, partial/unknown/conflicting and overnight time records",
+    "PASS wage statement mandatory groups, totals, formula replay, premium hours, missing history, escaping and snapshot preservation",
+    "PASS statement cannot mark stale 2-hour vs 10-hour snapshots as fully reviewed",
+    "PASS design code fingerprints, requirement IDs, ERD type links, read-only HTML and reviewed manual files"
+  ],
+  "warnings": [
+    "Existing large chunk warning",
+    "Existing static/dynamic masterEdit import warning"
   ]
 }
