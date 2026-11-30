@@ -207,6 +207,23 @@
           "previousStatus": "코드 확인",
           "review": "코드·시험 일치",
           "remaining": "검증 범위는 표기한 사례에 한정합니다."
+        },
+        {
+          "id": "F-ATT-05",
+          "name": "여섯 근로시간 구분",
+          "input": "직원 유효 계약·회사 캘린더·일별 근태·기존 월 집계",
+          "rule": "209시간은 환산분모이며 실근로가 아니다. 유급/무급/지원금 및 중복 가산시간을 구분한다.",
+          "output": "여섯 항목 조회·엑셀",
+          "status": "검증 통과",
+          "test": "scripts/test-work-time-links.ts",
+          "source": "src/modules/attendance/attendanceBasis.ts",
+          "evidence": {
+            "path": "scripts/test-work-time-links.ts",
+            "scope": "2026-11-30 단위·통합 테스트와 native Chrome 격리 DB",
+            "function": "attendanceBasis"
+          },
+          "review": "코드·시험 대조",
+          "remaining": "미승인 규정·개별 계약 차이는 자동 변경하지 않음"
         }
       ]
     },
@@ -367,19 +384,19 @@
           "id": "F-PAY-04",
           "name": "개인 지급·공제 내역 출력",
           "input": "선택 직원·급여월·계산 결과",
-          "rule": "급여 상세의 개인 내역을 CSV/XLSX/JSON으로 출력한다. 전용 법정 명세서 자동 교부와 구분한다.",
-          "output": "개인 지급·공제 내역 파일",
+          "rule": "개인 상세와 같은 스냅샷으로 지급·공제 내역 파일 및 인쇄 가능한 급여명세서 HTML을 생성한다. 필수항목을 대조하고 미확정·누락 자료는 검토용으로 표시한다.",
+          "output": "개인 내역 CSV/XLSX/JSON · 급여명세서 HTML/브라우저 인쇄",
           "status": "근거 확인",
-          "test": "src/modules/payroll/PayrollTools.tsx · PersonalDetail → DownloadMenu → exportTable 경로 확인",
-          "source": "src/infrastructure/db/indexedDb.ts",
+          "test": "scripts/test-wage-time-breakdown.ts · scripts/browser/work-time-links.mjs",
+          "source": "src/modules/payroll/WageStatementActions.tsx",
           "evidence": {
-            "path": "src/modules/payroll/PayrollTools.tsx",
-            "scope": "PersonalDetail → DownloadActions → exportTable 경로 확인",
-            "function": "PersonalDetail"
+            "path": "scripts/test-wage-time-breakdown.ts",
+            "scope": "필수항목·수식재현·시간·합계·출력 보존",
+            "function": "wageStatementAudit / wageStatementHtml"
           },
           "previousStatus": "추가 검증",
-          "review": "기획 표현 수정",
-          "remaining": "전용 명세서 서식·실제 교부와 수신 증빙은 구현 완료로 표시하지 않습니다."
+          "review": "코드·시험 대조",
+          "remaining": "실제 이메일·문자 교부 및 수령 증빙은 자동 처리하지 않는다. 과거 산출 증거 누락은 검토 필요로 유지한다."
         },
         {
           "id": "F-PAY-05",
@@ -414,6 +431,40 @@
           },
           "review": "코드·시험 대조",
           "remaining": "기관 접수·은행 이체·사용자 실DB는 수행하지 않음"
+        },
+        {
+          "id": "F-PAY-07",
+          "name": "근로시간 산출기준·취업규칙·제도",
+          "input": "실제 취업규칙 본문·기존 계약·시행 상태",
+          "rule": "명시값과 환산값을 대조하고 차이를 보여준다. 미승인 규정을 자동 적용하지 않는다. 기존 개정 단계 이력을 유지한다.",
+          "output": "13개 기준 대조·실행 산출식·진행단계",
+          "status": "검증 통과",
+          "test": "scripts/test-work-time-integration.ts",
+          "source": "src/modules/payroll/WorkTimeSettings.tsx",
+          "evidence": {
+            "path": "scripts/test-work-time-integration.ts",
+            "scope": "2026-11-30 단위·통합 테스트와 native Chrome 격리 DB",
+            "function": "policyRegistry"
+          },
+          "review": "코드·시험 대조",
+          "remaining": "미승인 규정·개별 계약 차이는 자동 변경하지 않음"
+        },
+        {
+          "id": "F-PAY-08",
+          "name": "급여 상세 계산 증거",
+          "input": "급여 입력·근태 스냅샷·설정·계산 결과",
+          "rule": "실행 산출식과 사용 변수를 저장한다. 지급완료 자료는 현재 설정으로 재계산하지 않는다. 월평균 소정·주휴·휴게 제외·반올림과 해당 월 실제 휴게 원천을 구분하며 지급·공제 합계와 필수 기재항목을 대조한다.",
+          "output": "항목별 지급·공제·시간·대입값·개인 파일",
+          "status": "검증 통과",
+          "test": "scripts/test-wage-time-breakdown.ts",
+          "source": "src/modules/payroll/wageStatement.ts",
+          "evidence": {
+            "path": "scripts/test-work-time-integration.ts",
+            "scope": "2026-11-30 단위·통합 테스트와 native Chrome 격리 DB",
+            "function": "wageStatementFields"
+          },
+          "review": "코드·시험 대조",
+          "remaining": "미승인 규정·개별 계약 차이는 자동 변경하지 않음"
         }
       ]
     },
@@ -1799,14 +1850,14 @@
       "id": "REQ-PAY-12",
       "group": "PAY",
       "title": "명세서 조회·출력 경계",
-      "detail": "개인 급여 상세·내역 다운로드와 전용 명세서 생성·교부를 별개 기능으로 표현한다.",
-      "accept": "확인된 다운로드 경로를 미확인이라고 표시하지 않고 전용 양식·전달 미구현 여부를 따로 기록한다.",
+      "detail": "개인 상세에서 급여명세서의 식별·지급일·지급공제항목·합계·시간·산출식을 점검하고 인쇄 가능한 명세서 파일을 생성한다.",
+      "accept": "같은 저장 스냅샷으로 항목대조 및 출력. 미확정·근거누락은 검토용 표시, 실제 교부 기록과 구분.",
       "priority": "P1",
       "kind": "기능",
-      "status": "조회·다운로드 확인 / 전용 교부 별도",
+      "status": "구현·검증 기록 참조",
       "source": "대화 사용자 요청",
       "owner": "사용자 / HR 관리자",
-      "version": "1.0",
+      "version": "3.0",
       "spec": "FS-PAY-12",
       "flow": "UF-PAY",
       "wire": "WF-PAY"
@@ -3559,14 +3610,14 @@
       "id": "REQ-DOC-04",
       "group": "DOC",
       "title": "실제 급여 출력 경로",
-      "detail": "PAY-12와 같은 개인 급여 상세 → 개인 내역 다운로드 경로를 문서에 설명한다. 별도 중복 기능을 추가하지 않는다.",
-      "accept": "PayrollPage → payrollDetail → PersonalDetail → DownloadActions → CSV/XLSX/JSON. 전용 법정양식·직원에게 자동교부는 해당 경로의 기능이 아니다.",
+      "detail": "PAY-12의 개인 상세·다운로드·명세서 보기 경로와 미확정/누락 검토용 기준을 문서에 반영한다.",
+      "accept": "PayrollPage → WageStatementActions → wageStatementAudit / wageStatementHtml. 기존 PersonalDetail CSV/XLSX/JSON 유지. 실제 전송은 실행하지 않음.",
       "priority": "P1",
       "kind": "비기능",
       "status": "구현·검증 기록 참조",
       "source": "2026-11-27 사용자 요청·첨부 2종",
       "owner": "사용자 / HR 관리자",
-      "version": "2.0",
+      "version": "3.0",
       "spec": "FS-DOC-04",
       "flow": "UF-DOC",
       "wire": "WF-DOC"
@@ -3862,6 +3913,54 @@
       "spec": "FS-DOC-19",
       "flow": "UF-DOC",
       "wire": "WF-DOC"
+    },
+    {
+      "id": "REQ-DOC-20",
+      "group": "ATT",
+      "title": "계약·근태 여섯 시간 구분",
+      "detail": "주 소정, 월 통상임금 환산, 월 예정일·예정시간·실근로·유급휴가를 구분하고 급여 설정의 공통 산출식을 실제 집계에 사용한다.",
+      "accept": "A/B/C 예시 및 유급/무급·지원금·월 중 계약변경 검증. 조회로 기존 이력을 변경하지 않는다.",
+      "priority": "P1",
+      "kind": "기능",
+      "status": "구현·검증 기록 참조",
+      "source": "2026-11-30 사용자 요청",
+      "owner": "사용자 / HR 관리자",
+      "version": "1.0",
+      "spec": "F-ATT-05",
+      "flow": "UF-ATT",
+      "wire": "WF-ATT"
+    },
+    {
+      "id": "REQ-DOC-21",
+      "group": "PAY",
+      "title": "취업규칙 연결·제도 진행상황",
+      "detail": "제도에서 기존 개정 단계 이력을 유지한다. 취업규칙은 실제 원문 수치·환산값·기존값·업무 연결을 대조한다.",
+      "accept": "미승인 문서는 미승인으로 유지. 차이는 연결 전에 표시하며 개별 계약값을 일괄 변경하지 않는다.",
+      "priority": "P1",
+      "kind": "기능",
+      "status": "구현·검증 기록 참조",
+      "source": "2026-11-30 사용자 요청",
+      "owner": "사용자 / HR 관리자",
+      "version": "1.0",
+      "spec": "F-PAY-07",
+      "flow": "UF-PAY",
+      "wire": "WF-PAY"
+    },
+    {
+      "id": "REQ-DOC-22",
+      "group": "PAY",
+      "title": "급여명세서 계산 근거",
+      "detail": "직원·지급일·실제 지급항목·공제·시간·실행 산출식·대입값을 기존 개인 상세 및 내보내기에 제공한다. 209 환산 구성과 실제 월 휴게시간을 구분하고 필수 기재항목 검토 결과 및 명세서 출력 제공.",
+      "accept": "항목 합계·총지급·총공제·실지급 일치 및 계산 스냅샷 보존. 과거 미저장 근거는 확인 필요로 표시한다.",
+      "priority": "P1",
+      "kind": "기능",
+      "status": "구현·검증 기록 참조",
+      "source": "2026-11-30 사용자 요청",
+      "owner": "사용자 / HR 관리자",
+      "version": "2.0",
+      "spec": "F-PAY-08",
+      "flow": "UF-PAY",
+      "wire": "WF-PAY"
     }
   ],
   "pairs": {
@@ -4191,9 +4290,9 @@
     ]
   ],
   "sha": "3fc7b8ce91cb2fe2b11716e11fa86b631a8984dc",
-  "date": "2026-11-28",
+  "date": "2026-12-01",
   "site": "https://very8erry.github.io/hr-erp-prototype/",
-  "reviewSha": "codex/policy-payroll-workflow",
+  "reviewSha": "962bfe20cfd162cd8fb52aa471fc6419b3a325bf",
   "referenceImages": [
     [
       "draw.io",
@@ -4369,7 +4468,7 @@
     },
     {
       "file": "src/domain/types.ts",
-      "sha256": "09293c2f451a6378b324be53d2b87b8599abb3b0675185e01fcad38ebd630218"
+      "sha256": "3e557c7dbcae79bfafaecb8a24c47cc9ed3242a7d1720d8c66b92796a739a990"
     },
     {
       "file": "src/fixtures/scenarios.ts",
@@ -4469,19 +4568,23 @@
     },
     {
       "file": "src/modules/attendance/attendanceBasis.ts",
-      "sha256": "4de03b38b076536776d8566fa2becd4fcfce80e0fd8263e0932e471158e783e0"
+      "sha256": "c91d3a10b871ccaae5e17a83b9ded0dbcd7239d4d3b5f140902d8363c98e6e4a"
     },
     {
       "file": "src/modules/attendance/attendanceFiles.ts",
-      "sha256": "1f66dccff1b01e68bd6c3a2aaa77834a3e4b8d1a923dd257d25c7d751824f965"
+      "sha256": "f042752f7db30bb26fa003a486511c439734d27fe05d14a265c179c8d23179df"
     },
     {
       "file": "src/modules/attendance/AttendancePage.tsx",
-      "sha256": "39593d1dc6acc539cfcbf0e4ebb86b1abfe8ad8f26542c21fb23e87021ed6b18"
+      "sha256": "0123c20def013a8e27b0f7a0b8b88549910c54ebc4d644567ad19eb83a58d3e0"
     },
     {
       "file": "src/modules/attendance/AttendanceTools.tsx",
       "sha256": "8de55a8d31190e07af574d146fee9374f9cf5321ff45534b77d7da6b9976cd88"
+    },
+    {
+      "file": "src/modules/attendance/attendanceView.ts",
+      "sha256": "05bf29b745337b80522d406ba829361da907d7ac4b74942d94bf06506017c069"
     },
     {
       "file": "src/modules/attendance/dailyAttendanceFiles.ts",
@@ -4494,6 +4597,14 @@
     {
       "file": "src/modules/attendance/leaveLabels.ts",
       "sha256": "49b9a4628441835478986bb206cc911e885edc46440c2c7008398df6f95bf6a9"
+    },
+    {
+      "file": "src/modules/attendance/timeBreakdown.ts",
+      "sha256": "6ebf24dde2d7050005076d7143841db468f2c2f509fc8d2cecd1229397faad5d"
+    },
+    {
+      "file": "src/modules/attendance/TimeBreakdownPanel.tsx",
+      "sha256": "a934aca0aace55fa339c7cfc5a58d7ad0f59470f5b6c5fd17dfa2de715876917"
     },
     {
       "file": "src/modules/attendance/timeRules.ts",
@@ -4529,7 +4640,7 @@
     },
     {
       "file": "src/modules/core-hr/registrationPolicy.ts",
-      "sha256": "56f2ca4e3b34a872ae794c7e7acfb1739398be6741844660503119fe1f83e841"
+      "sha256": "7d3ef1a0c1dedc4930b996356a795df2f949299378bbc29329d1d7768bee998e"
     },
     {
       "file": "src/modules/core-hr/WorkContractEditor.tsx",
@@ -4605,7 +4716,7 @@
     },
     {
       "file": "src/modules/operations/WorkRulesPanel.tsx",
-      "sha256": "1630075d79423456bf63fc61b60cb83773f43aa9928e3fc117f408f923f3c35b"
+      "sha256": "056cc7bb1d89da198f339eac0ff7d2b69bb5a5278f1a8e9a35ccfa2adfcb5539"
     },
     {
       "file": "src/modules/operations/workSchedule.ts",
@@ -4677,7 +4788,7 @@
     },
     {
       "file": "src/modules/payroll/itemCalculation.ts",
-      "sha256": "9e4845b52144e2f7236b6cd1857daee34ba5c2289aa5bbfa6d18ae3e990bd3b3"
+      "sha256": "d5fb752427f24538fb2a3b4e00258252d2df8b326d92d375b1523796192f7ebd"
     },
     {
       "file": "src/modules/payroll/itemDefaults.ts",
@@ -4713,7 +4824,7 @@
     },
     {
       "file": "src/modules/payroll/payrollColumns.ts",
-      "sha256": "22b3753e0cf9a7fa792df6dbae5d2374226b30919d69315c1c40b7163709e258"
+      "sha256": "8412dbfed8486f08a6663d9deb36146f683c88bf526836d5de5ff4acbd922260"
     },
     {
       "file": "src/modules/payroll/PayrollCorrectionPanel.tsx",
@@ -4729,7 +4840,7 @@
     },
     {
       "file": "src/modules/payroll/PayrollPage.tsx",
-      "sha256": "934a5d25afdfbbfe59cbb8bdb51215d492fa02ccc4380a469c463d05395cb41d"
+      "sha256": "70fd34d09f3e362d31a4971ebd6bcba2e4b73d3b20358fc06efe24b730c98861"
     },
     {
       "file": "src/modules/payroll/payrollParameters.ts",
@@ -4741,7 +4852,7 @@
     },
     {
       "file": "src/modules/payroll/payrollRules.ts",
-      "sha256": "b77e4c82fc818eae8bd3408be93a9d7e337724959d4031bea843a401024f59cd"
+      "sha256": "1cfb759adc15b25f9211f398ee7eac131d273c518f2415ec7ba5cde01df5184e"
     },
     {
       "file": "src/modules/payroll/payrollService.ts",
@@ -4753,15 +4864,15 @@
     },
     {
       "file": "src/modules/payroll/PayrollTools.tsx",
-      "sha256": "66b114533d05aacf56663fbb90ba2b230a4d178d532451efd264909cbf78986a"
+      "sha256": "bf8a9c3f23cbf4a778076c4e8e5de57e7d4173dea84c1ed7730fe113fada2dc7"
     },
     {
       "file": "src/modules/payroll/policyRegistry.ts",
-      "sha256": "f0c07a4c3592cc296e91254144a9182b058fb56fa151c8a4b9f452728bb3b7c9"
+      "sha256": "abc0413f46869480c34aa7534f107d32fe11972f77c7819c4eadf91b7a362588"
     },
     {
       "file": "src/modules/payroll/PolicyRegistryPanel.tsx",
-      "sha256": "bfaeaea3f4a85628bf91e7c0f47da1da72aa3c20ec9e1aa0c1784f52d7e6cafc"
+      "sha256": "210e085e5a508933d347b840f4743575c3ba6d323171fcbbf0806afa58e1627e"
     },
     {
       "file": "src/modules/payroll/RemunerationWorksheet.tsx",
@@ -4808,6 +4919,22 @@
       "sha256": "a2940ce0015ff3f9196b8e9628b48b7b440a161dd24c148367306c483a44e3e4"
     },
     {
+      "file": "src/modules/payroll/wageStatement.ts",
+      "sha256": "dca2594f3fb735108be23f60d66702ea0539b8e515c1fad2df6c62e4ec2647c7"
+    },
+    {
+      "file": "src/modules/payroll/WageStatementActions.tsx",
+      "sha256": "3e32b337ec93c7ea61641f74ac6176e5e1d5ceb8710a3761671e0aef918a879e"
+    },
+    {
+      "file": "src/modules/payroll/wageStatementAudit.ts",
+      "sha256": "3ab07db965eee36b9d6f717cfa43a99b8eda0ba040379be3887a6065d19cbe60"
+    },
+    {
+      "file": "src/modules/payroll/wageStatementHtml.ts",
+      "sha256": "990dbb2a5c6c4c51ea90528a47991480f2fb99adf85f311733202b81349d51c6"
+    },
+    {
       "file": "src/modules/payroll/WithholdingChecklist.tsx",
       "sha256": "0afa927a3f945146bbfa3dcc86aac53ad945a3e60278d990602bcc5eef78d651"
     },
@@ -4826,6 +4953,18 @@
     {
       "file": "src/modules/payroll/workReport.ts",
       "sha256": "9d6c984287288b0af31d2048e1d9fd07af67179e6048048ef3fe9b80262faea2"
+    },
+    {
+      "file": "src/modules/payroll/WorkRuleConnections.tsx",
+      "sha256": "12c47b9152641224fcf60d3fe51f6c5d721a865a0e80d89056883ef3ae079aea"
+    },
+    {
+      "file": "src/modules/payroll/workTimeRules.ts",
+      "sha256": "42d14fb8354fb03522370a10981e766a4728bc27dc472579e925a2e8fb4fedab"
+    },
+    {
+      "file": "src/modules/payroll/WorkTimeSettings.tsx",
+      "sha256": "8bd950b9f0cb636c175664a1b231b851c94308b86a7a012214271e62ec388839"
     },
     {
       "file": "src/modules/payroll/YearEndDocumentReview.tsx",

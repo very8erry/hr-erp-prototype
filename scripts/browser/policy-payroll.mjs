@@ -12,7 +12,7 @@ try{
  await page.goto('http://127.0.0.1:5197/');await page.getByRole('button',{name:'직원 관리',exact:true}).waitFor({timeout:60000})
  await page.evaluate(async()=>{const {IndexedDbHrRepository}=await import('/src/infrastructure/db/indexedDb.ts');const {PayrollService}=await import('/src/modules/payroll/payrollService.ts');window.repo=new IndexedDbHrRepository();await repo.initialize();window.svc=new PayrollService(repo)})
  await test('rendered policy registry and parameter approval',async()=>{
-  await page.getByRole('button',{name:'급여',exact:true}).click();await page.getByRole('button',{name:'급여 설정',exact:true}).click();await page.getByRole('button',{name:'규정 기준표',exact:true}).click()
+  await page.getByRole('button',{name:'급여',exact:true}).click();await page.getByRole('button',{name:'급여 설정',exact:true}).click();await page.getByRole('button',{name:'취업규칙',exact:true}).click()
   const mismatch=page.getByRole('dialog',{name:'규정 기준 불일치'});if(await mismatch.count())await mismatch.getByRole('button',{name:'닫기',exact:true}).click()
   await page.getByRole('button',{name:'기준표 Markdown 다운로드'}).waitFor();await page.screenshot({path:out+'/registry.png'})
   await page.getByRole('button',{name:'급여 산출기준',exact:true}).click();await page.getByRole('button',{name:'원문 검토·승인',exact:true}).first().click()
@@ -21,10 +21,10 @@ try{
  })
  await test('policy mismatch popup deduplication, source edit and Markdown',async()=>{
   await page.evaluate(async()=>{await svc.saveOperation('policyDocuments',{id:'BROWSER-POLICY',title:'브라우저 규정 대조',contents:'임금지급일은 매월 26일',category:'BYLAW',status:'적용',effectiveDate:'2026-01-01',source:'isolated fixture',version:1,reviewRequired:false,history:[],standards:[{key:'payrollDay',value:'26',from:'2026-01-01',to:'',condition:''}]})})
-  await page.getByRole('button',{name:'규정 기준표',exact:true}).click();const popup=page.getByRole('dialog',{name:'규정 기준 불일치'});await popup.waitFor();await popup.getByRole('button',{name:'닫기',exact:true}).click()
-  await page.getByRole('button',{name:'급여 산출기준',exact:true}).click();await page.getByRole('button',{name:'규정 기준표',exact:true}).click();await page.getByRole('button',{name:'기준표 Markdown 다운로드'}).waitFor();assert.equal(await popup.count(),0)
+  await page.getByRole('button',{name:'취업규칙',exact:true}).click();const popup=page.getByRole('dialog',{name:'규정 기준 불일치'});await popup.waitFor();await popup.getByRole('button',{name:'닫기',exact:true}).click()
+  await page.getByRole('button',{name:'급여 산출기준',exact:true}).click();await page.getByRole('button',{name:'취업규칙',exact:true}).click();await page.getByRole('button',{name:'기준표 Markdown 다운로드'}).waitFor();assert.equal(await popup.count(),0)
   await page.evaluate(async()=>{const d=(await svc.operations()).policyDocuments.find(d=>d.id==='BROWSER-POLICY');await svc.saveOperation('policyDocuments',{...d,standards:[{...d.standards[0],value:'27'}]})})
-  await page.getByRole('button',{name:'급여 산출기준',exact:true}).click();await page.getByRole('button',{name:'규정 기준표',exact:true}).click();await popup.waitFor();await popup.getByRole('button',{name:'닫기',exact:true}).click()
+  await page.getByRole('button',{name:'급여 산출기준',exact:true}).click();await page.getByRole('button',{name:'취업규칙',exact:true}).click();await popup.waitFor();await popup.getByRole('button',{name:'닫기',exact:true}).click()
   await page.locator('details').filter({has:page.locator('summary').filter({hasText:'브라우저 규정 대조'})}).first().getByRole('button',{name:'원천 설정 열기'}).click()
   const editor=page.getByRole('dialog',{name:'기본 지급일 수정'});await editor.getByLabel('기본 지급일',{exact:true}).fill('27');await editor.getByRole('button',{name:'저장',exact:true}).click();await editor.waitFor({state:'hidden'});assert.equal(await page.evaluate(async()=>(await svc.companyInfo()).defaultPayrollDay),27)
   const [file]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'기준표 Markdown 다운로드'}).click()]);await file.saveAs(out+'/규정_기준표.md');assert(fs.readFileSync(out+'/규정_기준표.md','utf8').includes('|27|27|일|일치|'));return {firstMismatch:26,changedMismatch:27,savedPayDay:27}

@@ -1,5 +1,5 @@
 {
-  "version": "2026-11-28.1",
+  "version": "2026-12-01.1",
   "scope": "공지 첨부를 기반으로 한 HR 실습 기준. 기존 문서는 검토안이며 법정 신고·승인 완료로 바꾸지 않음.",
   "sources": [
     {
@@ -12,7 +12,7 @@
     },
     {
       "file": "src/modules/core-hr/registrationPolicy.ts",
-      "sha256": "56f2ca4e3b34a872ae794c7e7acfb1739398be6741844660503119fe1f83e841"
+      "sha256": "7d3ef1a0c1dedc4930b996356a795df2f949299378bbc29329d1d7768bee998e"
     },
     {
       "file": "src/fixtures/scenarios.ts",
@@ -28,11 +28,11 @@
     },
     {
       "file": "src/modules/payroll/payrollRules.ts",
-      "sha256": "b77e4c82fc818eae8bd3408be93a9d7e337724959d4031bea843a401024f59cd"
+      "sha256": "1cfb759adc15b25f9211f398ee7eac131d273c518f2415ec7ba5cde01df5184e"
     },
     {
       "file": "src/modules/payroll/policyRegistry.ts",
-      "sha256": "f0c07a4c3592cc296e91254144a9182b058fb56fa151c8a4b9f452728bb3b7c9"
+      "sha256": "abc0413f46869480c34aa7534f107d32fe11972f77c7819c4eadf91b7a362588"
     },
     {
       "file": "src/modules/payroll/payrollParameters.ts",
@@ -44,7 +44,23 @@
     },
     {
       "file": "src/modules/attendance/attendanceBasis.ts",
-      "sha256": "4de03b38b076536776d8566fa2becd4fcfce80e0fd8263e0932e471158e783e0"
+      "sha256": "c91d3a10b871ccaae5e17a83b9ded0dbcd7239d4d3b5f140902d8363c98e6e4a"
+    },
+    {
+      "file": "src/modules/payroll/workTimeRules.ts",
+      "sha256": "42d14fb8354fb03522370a10981e766a4728bc27dc472579e925a2e8fb4fedab"
+    },
+    {
+      "file": "src/modules/payroll/wageStatement.ts",
+      "sha256": "dca2594f3fb735108be23f60d66702ea0539b8e515c1fad2df6c62e4ec2647c7"
+    },
+    {
+      "file": "src/modules/attendance/timeBreakdown.ts",
+      "sha256": "6ebf24dde2d7050005076d7143841db468f2c2f509fc8d2cecd1229397faad5d"
+    },
+    {
+      "file": "src/modules/payroll/wageStatementAudit.ts",
+      "sha256": "3ab07db965eee36b9d6f717cfa43a99b8eda0ba040379be3887a6065d19cbe60"
     }
   ],
   "workflow": [
@@ -151,6 +167,20 @@
     "other": "병가·결근·연차·훈련·가족돌봄 등 기존 지정 대상/일자/증빙 유지. 일반 직원은 계약상 정상근무. 기존 지정 이슈에 한해 연장·야간·휴일근로 보존."
   },
   "preservation": "수기·가져오기·확정·마감·지급완료 원본은 자동 교체하지 않음. 과거 지급완료 자료는 기존 스냅샷 보존; 신규 생성 이력에 수정 기준 적용. 자동 수정 근태에 연결된 미확정 계산 결과는 재계산 필요 상태로 변경.",
+  "timeFields": [
+    "주 소정근로시간",
+    "월 통상임금 산정 기준시간",
+    "월 근무예정일수",
+    "월 근무예정시간",
+    "월 실근로시간",
+    "월 유급휴가시간"
+  ],
+  "reviewDifferences": [
+    "취업규칙은 검토중·시행일 미정",
+    "통상근무 기준13개 기존값 일치",
+    "육아기 기존 계약157시간 / 주30+주휴6 환산 참고값156시간: 기존 계약 유지·검토 필요",
+    "일용직 일급÷8시간 기준은 원문에 별도 명시 없음: 기존값 유지·계약 검토 필요"
+  ],
   "references": [
     "https://moel.go.kr/news/cardinfo/view.do?bbs_seq=20240700152"
   ]

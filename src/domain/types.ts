@@ -747,6 +747,7 @@ export interface PayrollEntry {
 }
 
 export interface PayrollResult {
+  calculationEvidence?: {code:string;name:string;formula:string;variables:Record<string,number>;amount:number;source:string}[]
   appliedSettlements?:Record<string,number>
 
   nonTaxInsuranceBreakdown?: {code:string;name:string;paid:number;exempt:number;taxable:number;pension:number;health:number;employment:number;basis:string}[]
