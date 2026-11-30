@@ -6,7 +6,7 @@ export function standardFormula(code:string):string{
  return formulas[code]??'항목금액'
 }
 // Restricted arithmetic grammar: no eval, properties, statements, or executable JavaScript.
-export function evaluateFormula(formula:string,values:Record<string,number>):number{
+export function evaluateFormula(formula:string,values:Record<string,number>,roundResult=true):number{
  if(!formula.trim()||formula.length>500)throw new Error('산출식은 1~500자로 입력하세요.')
  const tokens=formula.match(/\d+(?:\.\d+)?|[A-Za-z_가-힣][A-Za-z_가-힣0-9]*|[()+\-*/,]|\S/g)??[];let index=0
  const functions:Record<string,(...args:number[])=>number>={min:Math.min,max:Math.max,round:Math.round,floor:Math.floor,ceil:Math.ceil,floor10:n=>Math.floor(n/10)*10}
@@ -20,7 +20,7 @@ export function evaluateFormula(formula:string,values:Record<string,number>):num
  }
  const product=():number=>{let n=atom();while(tokens[index]==='*'||tokens[index]==='/'){const op=tokens[index++],rhs=atom();if(op==='/'&&rhs===0)throw new Error('산출식에서 0으로 나눌 수 없습니다.');n=op==='*'?n*rhs:n/rhs}return n}
  const expression=():number=>{let n=product();while(tokens[index]==='+'||tokens[index]==='-'){const op=tokens[index++],rhs=product();n=op==='+'?n+rhs:n-rhs}return n}
- const result=expression();if(index!==tokens.length||!Number.isFinite(result)||result<0)throw new Error('산출 결과는 0 이상의 유한한 금액이어야 합니다.');return Math.round(result)
+ const result=expression();if(index!==tokens.length||!Number.isFinite(result)||result<0)throw new Error('산출 결과는 0 이상의 유한한 금액이어야 합니다.');return roundResult?Math.round(result):result
 }
 export const workMultiplierDefaults={P120:1.5,P121:0.5,P122:1.5} as const
 export const holidayExtraDefault=0.5
@@ -50,4 +50,14 @@ export function configuredAmount(item:PayrollItemMaster|undefined,base:number,va
  if(item?.calculationMode==='FORMULA')return evaluateFormula(item.formula??'',{...values,기존금액:base})
  if(item)return evaluateFormula(standardFormula(item.code),{...values,기존금액:base})
  return base
+}
+
+// Record only the values used by the executed expression. Never recompute a historical result for display.
+export function calculationEvidence(item:PayrollItemMaster|undefined,code:string,base:number,values:Record<string,number>,employee:{id:string;explicitAmount?:number},amount:number){
+ const manual=item?.calculationMode==='MANUAL',individual=manual&&employee.explicitAmount!==undefined,excluded=manual&&!individual&&item.fixedEligibility&&!item.fixedEligibility.employmentIds.includes(employee.id)
+ const formula=individual?'직원별입력금액':excluded||!item?'기존금액':manual?'공통고정금액':item.calculationMode==='FORMULA'?item.formula??'':standardFormula(code)
+ const available={...values,기존금액:base,직원별입력금액:employee.explicitAmount??0,공통고정금액:item?.manualAmount??0}
+ const tokens:string[]=formula.match(/[A-Za-z_가-힣][A-Za-z_가-힣0-9]*/g)??[]
+ const variables=Object.fromEntries(Object.entries(available).filter(([key])=>tokens.includes(key)))
+ return {code,name:item?.name??code,formula,variables,amount,source:individual?'직원별 입력':excluded?'공통 지급 대상 제외':manual?'급여 설정 · 공통 고정금액':!item?'기존 급여 입력':'급여 설정 · '+(item.calculationMode==='FORMULA'?'사용자 산출식':'기본 산출식')}
 }

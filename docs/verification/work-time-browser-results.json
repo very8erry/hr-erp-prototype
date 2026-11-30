@@ -1,0 +1,71 @@
+{
+  "browser": "158.0.8127.88",
+  "engine": "Google Chrome / native IndexedDB / isolated context",
+  "results": [
+    {
+      "name": "manual printing and page overflow checks",
+      "status": "PASS",
+      "detail": {
+        "급여지급_사용설명서": 7,
+        "이슈직원_처리안내": 5
+      }
+    },
+    {
+      "name": "work rules comparison renders without changing stores",
+      "status": "PASS",
+      "detail": {
+        "allStoresPreserved": 43
+      }
+    },
+    {
+      "name": "six time formulas and period contract editor",
+      "status": "PASS",
+      "detail": [
+        "주 소정근로시간",
+        "월 통상임금 산정 기준시간",
+        "월 근무예정일수",
+        "월 근무예정시간",
+        "월 실근로시간",
+        "월 유급휴가시간"
+      ]
+    },
+    {
+      "name": "institution stages persist without payroll or attendance mutation",
+      "status": "PASS",
+      "detail": {
+        "state": "진행중",
+        "protectedStores": 8
+      }
+    },
+    {
+      "name": "attendance columns and real XLSX export",
+      "status": "PASS",
+      "detail": {
+        "rows": 342,
+        "weeklyHoursNumeric": true
+      }
+    },
+    {
+      "name": "native calculation, rendered wage evidence and personal XLSX",
+      "status": "PASS",
+      "detail": {
+        "columns": 91
+      }
+    },
+    {
+      "name": "native backup restores formula evidence",
+      "status": "PASS",
+      "detail": {
+        "count": 336,
+        "evidence": true,
+        "equal": true
+      }
+    },
+    {
+      "name": "no browser runtime errors",
+      "status": "PASS",
+      "detail": []
+    }
+  ],
+  "errors": []
+}

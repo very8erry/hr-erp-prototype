@@ -1,4 +1,5 @@
 import {basisLabels} from '../attendance/attendanceFiles'
+import {wageStatementFields} from './wageStatement'
 import type {PayrollEntry,PayrollEntryInput,PayrollResult,PayrollRun} from '../../domain/types'
 export const amountLabels:Record<string,string>={P104:'식대',P105:'자가운전보조비',P108:'직책수당',P109:'자격수당',P110:'직무수당',P111:'해외근무수당',P121:'야간수당',P122:'휴일수당',P131:'성과상여',P134:'연차수당',P135:'보육수당',P136:'출산지원금',P137:'실비정산',P141:'연구개발비(연구활동비)'}
 export const inputLabels={monthlyBasePay:'월 기본급',prorationRate:'일할비율',taxableAllowance:'과세수당',nonTaxableAllowance:'비과세수당',overtimePay:'연장수당',bonus:'정기상여',retroPay:'소급지급',otherEarnings:'기타수당',unpaidDeduction:'무급차감',otherDeductions:'기타공제',pensionBaseMonthly:'연금기준소득',healthBaseMonthly:'건강보수월액',employmentInsuranceBaseMonthly:'고용보수월액',incomeTaxManual:'소득세 입력'} as const
@@ -16,7 +17,7 @@ export const payrollDetail=(row:PayrollRow)=>Object.fromEntries(payrollColumns.m
  const hours:Record<string,string>={ '산출 연장수당':`${inputs?.overtimeHours??0}시간`, '산출 야간수당':`${inputs?.nightHours??0}시간`, '산출 휴일수당':`${inputs?.holidayHours??0}시간 · 8시간 초과 ${inputs?.holidayOvertimeHours??0}시간` }
  const value=c.read(row)
  return [c.label,c.label in hours?`${typeof value==='number'?value.toLocaleString('ko-KR')+'원':value||'미계산'} (${inputs?hours[c.label]:'수기 금액 · 시간 미연동'})`:value]
-}).concat((row.result?.premiumCalculationDetails??[]).filter(d=>d.hours>0).map((d,i)=>[`${d.code} 계약별 단가 ${i+1}`,`${d.hours}시간 × 시급 ${d.hourlyRate.toLocaleString('ko-KR',{maximumFractionDigits:2})}원 · 월 환산 ${d.monthlyHours}시간 · 기본급 비율 ${d.companyPayRate} · 산출 ${d.amount.toLocaleString()}원`])))
+}).concat((row.result?.premiumCalculationDetails??[]).filter(d=>d.hours>0).map((d,i)=>[`${d.code} 계약별 단가 ${i+1}`,`${d.hours}시간 × 시급 ${d.hourlyRate.toLocaleString('ko-KR',{maximumFractionDigits:2})}원 · 월 환산 ${d.monthlyHours}시간 · 기본급 비율 ${d.companyPayRate} · 산출 ${d.amount.toLocaleString()}원`])).concat(wageStatementFields(row)))
 export function parsePayrollRows(data:Record<string,unknown>[],run:PayrollRun,entries:PayrollEntry[]):PayrollEntryInput[]{
   if(!data.length)throw new Error('급여 입력 데이터가 없습니다.')
   const seen=new Set<string>()

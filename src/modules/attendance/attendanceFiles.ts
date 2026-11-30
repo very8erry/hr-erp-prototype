@@ -1,7 +1,9 @@
 import type { AttendanceMonthlySummary, EmployeeView, LeaveCase } from '../../domain/types'
+import {contractHours} from './workContract'
 import {leaveLabels} from './leaveLabels'
 export type FileFormat='csv'|'xlsx'|'json'
-export const basisLabels={plannedHours:'계약 월 근무예정시간',actualHours:'기준 실근로시간',plannedDays:'계약 소정일수',ordinaryMonthlyHours:'통상임금 환산시간',paidWeeklyRestHours:'유급 주휴시간',paidHolidayHours:'유급 공휴일시간',paidLeaveHours:'유급 연차시간',paidOtherHours:'기타 유급 인정시간',unpaidShortfallHours:'무급 미달시간'} as const
+export const basisLabels={weeklyHours:'주 소정근로시간',ordinaryMonthlyHours:'월 통상임금 산정 기준시간',plannedDays:'월 근무예정일수',plannedHours:'월 근무예정시간',actualHours:'월 실근로시간',paidLeaveHours:'월 유급휴가시간',paidWeeklyRestHours:'유급 주휴시간',paidHolidayHours:'유급 공휴일시간',paidOtherHours:'기타 유급 인정시간',unpaidShortfallHours:'무급 미달시간'} as const
+export const contractWeeklyDisplay=(contracts:import('./workContract').WorkContract[])=>{const values=[...new Set(contracts.map(c=>contractHours(c).weeklyHours))];return values.length===1?values[0]:values.join(' → ')}
 export const columns=['귀속월','지급일','사번','성명','팀','직급','입사일','퇴사일','직무','소정시간','실근로시간','연장시간','야간시간','휴일시간','휴가일수','결근시간','지각분','조퇴분','수정이력','수정사유','휴직 유형','휴직 기간','유급병가 시간','무급병가 시간','무급근태 시간',...Object.values(basisLabels)]
 const keys=['scheduledHours','workedHours','overtimeHours','nightHours','holidayHours','leaveDays','absenceHours','lateMinutes','earlyLeaveMinutes'] as const
 const numberLabels=['소정시간','실근로시간','연장시간','야간시간','휴일시간','휴가일수','결근시간','지각분','조퇴분']
@@ -33,7 +35,7 @@ export async function readTable(file:File):Promise<Record<string,unknown>[]> {
 export function attendanceRows(rows:AttendanceMonthlySummary[],employees:EmployeeView[],leaves:LeaveCase[]=[],payDates:Record<string,string>={}){return rows.map(r=>{
  const e=employees.find(e=>e.employmentId===r.employmentId),end=new Date(Number(r.period.slice(0,4)),Number(r.period.slice(5)),0).getDate()
  const cases=leaves.filter(l=>l.employmentId===r.employmentId&&l.startDate<=`${r.period}-${end}`&&(!l.endDate||l.endDate>=`${r.period}-01`))
- return [r.period,payDates[r.period]??'',e?.employeeNumber??'',e?.name??'',r.organizationNameSnapshot,r.gradeSnapshot,e?.hireDate??'',e?.terminationDate??'',r.jobSnapshot,...keys.map(k=>r[k]),r.manualEdited?`수기 수정 · ${r.revision}차`:'원본',r.editReason??'자료 재업로드',cases.map(l=>leaveLabels[l.kind]).join(' / ')||'—',cases.map(l=>`${l.startDate} ~ ${l.endDate??'미정'}`).join(' / ')||'—',r.sickPaidHours??0,r.sickUnpaidHours??0,r.unpaidHours??0,...Object.keys(basisLabels).map(k=>r.basis?.[k as keyof typeof basisLabels]??'')]
+ return [r.period,payDates[r.period]??'',e?.employeeNumber??'',e?.name??'',r.organizationNameSnapshot,r.gradeSnapshot,e?.hireDate??'',e?.terminationDate??'',r.jobSnapshot,...keys.map(k=>r[k]),r.manualEdited?`수기 수정 · ${r.revision}차`:'원본',r.editReason??'자료 재업로드',cases.map(l=>leaveLabels[l.kind]).join(' / ')||'—',cases.map(l=>`${l.startDate} ~ ${l.endDate??'미정'}`).join(' / ')||'—',r.sickPaidHours??0,r.sickUnpaidHours??0,r.unpaidHours??0,...Object.keys(basisLabels).map(k=>k==='paidLeaveHours'&&r.basis?.paidLeaveHoursKnown===false?'원천 확인 필요':k==='weeklyHours'&&r.basis?.contracts?.length?contractWeeklyDisplay(r.basis.contracts):r.basis?.[k as keyof typeof basisLabels]??'')]
 })}
 export function parseAttendance(data:Record<string,unknown>[],employees:EmployeeView[],existing:AttendanceMonthlySummary[]):AttendanceMonthlySummary[]{
   if(!data.length)throw new Error('근태 데이터가 없습니다.')

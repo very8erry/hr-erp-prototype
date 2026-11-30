@@ -6,7 +6,7 @@ import type {EmployeeRegistration} from './nameValidation'
 export const registrationBaseline={dailyHours:8,weeklyHours:40,ordinaryMonthlyHours:209,startTime:'09:00',endTime:'18:00',breakMinutes:60}
 export const policyKeys=Object.keys(registrationBaseline) as (keyof typeof registrationBaseline)[]
 export function registrationRules(docs:PolicyDocument[],date:string){
- const values={...registrationBaseline},sources=['NOTICE-WORK-RULES-202610 · 첨부 제29조 / 급여 환산 209시간'],warnings:string[]=[]
+ const values={...registrationBaseline},sources=['기존 통상 등록값 · 주40시간 / 월209시간 (209는 원문 명시값이 아닌 주휴 포함 환산값)'],warnings:string[]=[]
  const applicable=docs.filter(d=>d.status==='적용'&&!d.reviewRequired&&(!d.notice||d.notice.state==='게시')&&d.effectiveDate&&d.effectiveDate<=date&&(!d.effectiveTo||d.effectiveTo>=date))
  for(const key of policyKeys){
   const rows=applicable.flatMap(d=>(d.standards??[]).filter(s=>s.key===key&&s.from<=date&&(!s.to||s.to>=date)).map(s=>({d,s})))

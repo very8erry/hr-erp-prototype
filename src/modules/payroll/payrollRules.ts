@@ -3,7 +3,7 @@ import {defaultSettlements,type SettlementSetting} from './companyInfo'
 import {splitNonTax,nonTaxDescriptions} from './nonTaxRules'
 import {effectiveInsuranceRules,effectiveItems} from './payrollParameters'
 import {simplifiedTax} from './ntsTax'
-import {configuredAmount,workMultipliers} from './itemCalculation'
+import {configuredAmount,workMultipliers,calculationEvidence} from './itemCalculation'
 import type { PayrollEntry, PayrollResult, PayrollItemMaster, LeaveCase } from '../../domain/types'
 
 export const PAYROLL_RULE_VERSION = 'KR-2026-PAYROLL-0.7.7'
@@ -32,6 +32,7 @@ export function calculatePayrollEntry(entry: PayrollEntry, period: string, items
   const nonTaxInsuranceBreakdown:NonNullable<PayrollResult["nonTaxInsuranceBreakdown"]>=[]
   const enabled=(code:string)=>!outsidePeriod.has(code)&&(overrides?.[code]??items.find(i=>i.code===code)?.active??true)
   const premiumCalculationDetails:NonNullable<PayrollResult['premiumCalculationDetails']>=[]
+  const evidence=new Map<string,NonNullable<PayrollResult['calculationEvidence']>>()
   const value=(code:string,n:number)=>{
     if(!enabled(code)){appliedItemAmounts[code]=0;return 0}
     try{
@@ -42,14 +43,17 @@ export function calculatePayrollEntry(entry: PayrollEntry, period: string, items
         const groups=new Map<string,{monthlyHours:number;payRate:number;ot:number;night:number;holiday:number;extra:number}>()
         for(const d of basis.premiumTimes){const payRate=d.contractKind==='CHILDCARE_REDUCTION'?(applicable.find(l=>l.startDate<=d.date&&(!l.endDate||l.endDate>=d.date))?.companyPayRate??1):1,key=d.ordinaryMonthlyHours+'|'+payRate,g=groups.get(key)??{monthlyHours:d.ordinaryMonthlyHours,payRate,ot:0,night:0,holiday:0,extra:0};g.ot+=d.overtimeHours;g.night+=d.nightHours;g.holiday+=d.holidayHours;g.extra+=d.holidayOvertimeHours;groups.set(key,g)}
         if(item?.calculationMode==='FORMULA'&&groups.size>1)throw new Error('계약 변경월 사용자 산출식은 적용 단위 검토가 필요합니다. 기본 산출식 또는 검토한 직원별 수기 금액을 적용하세요.')
-        let total=0
+        let total=0;const traces:NonNullable<PayrollResult['calculationEvidence']>=[]
         for(const g of groups.values()){
           const hourly=(entry.monthlyBasePay*g.payRate+ordinaryExtra)/g.monthlyHours,values={...context,통상시급:hourly,통상임금월액:entry.monthlyBasePay*g.payRate+ordinaryExtra,월소정시간:g.monthlyHours,연장시간:g.ot,야간시간:g.night,휴일시간:g.holiday,휴일초과시간:g.extra,항목금액:entry.itemAmounts?.[code]??0}
-          const amount=configuredAmount(item,n,values,{id:entry.employmentId,explicitAmount:entry.itemAmounts?.[code]});total+=amount;premiumCalculationDetails.push({code,monthlyHours:g.monthlyHours,companyPayRate:g.payRate,hours:code==='P120'?g.ot:code==='P121'?g.night:g.holiday,hourlyRate:hourly,amount})
+          const employee={id:entry.employmentId,explicitAmount:entry.itemAmounts?.[code]},amount=configuredAmount(item,n,values,employee);total+=amount;traces.push(calculationEvidence(item,code,n,values,employee,amount));premiumCalculationDetails.push({code,monthlyHours:g.monthlyHours,companyPayRate:g.payRate,hours:code==='P120'?g.ot:code==='P121'?g.night:g.holiday,hourlyRate:hourly,amount})
         }
+        evidence.set(code,traces)
         return appliedItemAmounts[code]=total
       }
-      return appliedItemAmounts[code]=configuredAmount(item,n,{...context,항목금액:entry.itemAmounts?.[code]??0},{id:entry.employmentId,explicitAmount:entry.itemAmounts?.[code]})
+      const values={...context,항목금액:entry.itemAmounts?.[code]??0},employee={id:entry.employmentId,explicitAmount:entry.itemAmounts?.[code]},amount=configuredAmount(item,n,values,employee)
+      evidence.set(code,[calculationEvidence(item,code,n,values,employee,amount)])
+      return appliedItemAmounts[code]=amount
     }catch(e){errors.push(`${code}: ${(e as Error).message}`);return 0}
   }
   const monthStart=`${period}-01`;const days=new Date(Number(period.slice(0,4)),Number(period.slice(5)),0).getDate()
@@ -161,7 +165,7 @@ export function calculatePayrollEntry(entry: PayrollEntry, period: string, items
     runId: entry.runId,
     employmentId: entry.employmentId,
     basePay,
-    premiumCalculationDetails,appliedItemAmounts,insuranceBaseCheck,nonTaxInsuranceBreakdown,appliedSettlements:settlement.amounts,
+    calculationEvidence:[...evidence.values()].flat(),premiumCalculationDetails,appliedItemAmounts,insuranceBaseCheck,nonTaxInsuranceBreakdown,appliedSettlements:settlement.amounts,
     taxableEarnings,
     nonTaxableEarnings,
     grossPay,
