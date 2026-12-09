@@ -33,7 +33,7 @@ export function approveParameter(items:PayrollItemMaster[],p:ParameterCandidate,
 }
 export function activeParameter(items:PayrollItemMaster[],key:ParameterKey,period:string){
  // Rules are applied to an attribution month. A mid-month change requires separate payroll treatment.
- const at=`${period}-01`,matching=items.flatMap(i=>i.parameters??[]).filter(p=>p.key===key&&p.from<=at&&p.to>=at)
+ const at=`${period}-01`,matching=items.flatMap(i=>i.parameters??[]).filter(p=>p.key===key&&!!p.approvedAt&&!!p.approvedBy&&p.from<=at&&p.to>=at)
  if(matching.length>1)throw new Error(`${parameterDefinitions[key].label}: 승인된 적용기간이 중복됩니다.`)
  return matching[0]
 }

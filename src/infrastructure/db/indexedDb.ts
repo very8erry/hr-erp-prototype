@@ -1,8 +1,11 @@
+import {editInsurance} from './insuranceRepository'
+import {derivePremiumTime,weekOf,premiumSourceSignature,premiumRecordWindow} from '../../modules/attendance/premiumTime'
+import {applyInsurance,resolveInsurance,qualificationWindow,beforeQualification} from '../../modules/payroll/insuranceQualification'
 import {rebuildPolicyDemo} from './rebuildPolicyDemo'
 import {resetScope} from './scopedReset'
 import {saveWorkContract} from './contractRepository'
 import {attendanceBasis,summaryWithBasis} from '../../modules/attendance/attendanceBasis'
-import {resolveContract,contractHours,weekDays} from '../../modules/attendance/workContract'
+import {resolveContract,contractHours} from '../../modules/attendance/workContract'
 import {reopenPayroll,applyPaidCorrection} from './payrollCorrectionsRepository'
 import {reviewRegistrationPolicy,validateWorkTerms} from '../../modules/core-hr/registrationPolicy'
 import {companyRepairs,inspectIntegrity} from '../../domain/dataIntegrity'
@@ -238,7 +241,7 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
   }
   async saveResume(employmentId:string,file:import('../../domain/attachments').StoredFile):Promise<void>{if(!await this.getEmployee(employmentId))throw new Error('직원을 찾을 수 없습니다.');if(file.size>10*1024*1024||!file.dataUrl.startsWith('data:'))throw new Error('첨부파일을 확인하세요.');const resumes=(await this.getAll<ResumeDocument>(STORES.resumes)).filter(r=>r.employmentId===employmentId),row:ResumeDocument={id:crypto.randomUUID(),employmentId,fileName:file.name,version:Math.max(0,...resumes.map(r=>r.version))+1,uploadedAt:new Date().toISOString(),uploadedBy:'HR_ADMIN',status:'CURRENT',storedFile:file};const tx=this.requireDb().transaction([STORES.resumes,STORES.auditLogs],'readwrite'),done=txDone(tx);resumes.filter(r=>r.status==='CURRENT').forEach(r=>tx.objectStore(STORES.resumes).put({...r,status:'ARCHIVED'}));tx.objectStore(STORES.resumes).put(row);tx.objectStore(STORES.auditLogs).put({id:crypto.randomUUID(),occurredAt:row.uploadedAt,actor:'HR_ADMIN',action:'UPLOAD_RESUME',entityType:'RESUME',entityId:row.id,detail:JSON.stringify({employmentId,fileName:file.name,size:file.size,version:row.version})});await done}
   async editMaster(input:import('../../domain/masterEdit').MasterEdit):Promise<void>{
-    if(!input.reason.trim())throw new Error('수정 사유가 필요합니다.');const detail=await this.getEmployeeMaster(input.employmentId);if(!detail)throw new Error('직원을 찾을 수 없습니다.');const {masterFields}=await import('../../domain/masterEdit');const fields:readonly string[]=masterFields[input.section];if(!fields||Object.keys(input.values).some(k=>!fields.includes(k)))throw new Error('수정할 수 없는 필드입니다.');const old=input.section==='occupation'?detail.assignmentHistory.find(a=>!a.effectiveTo):input.section==='person'?detail.person:input.section==='employment'?await this.getOne<Employment>(STORES.employments,input.employmentId):input.section==='address'?detail.address:input.section==='bank'?detail.bankAccounts.find(r=>!r.effectiveEndDate&&r.isPayrollAccount):input.section==='tax'?detail.taxProfile:detail.socialInsuranceProfile;if(!old)throw new Error('현재 원천정보가 없습니다. 해당 등록 기능을 먼저 사용하세요.');const next={...old,...input.values} as Record<string,unknown>;for(const [key,value]of Object.entries(input.values)){if((typeof (old as unknown as Record<string,unknown>)[key]==='boolean'||['longTermCareReduction','healthDependentRegistered','basicLivelihoodReduction'].includes(key))&&typeof value!=='boolean')throw new Error('참/거짓 값을 확인하세요.')}if(input.section==='person'&&(!String(next.fullName).trim()||!['M','F'].includes(String(next.gender))))throw new Error('이름·성별 값을 확인하세요.');if(input.section==='employment'&&(!/^\d{4}-\d{2}-\d{2}$/.test(String(next.hireDate))||next.terminationDate&&String(next.terminationDate)<String(next.hireDate)))throw new Error('입사·퇴사일을 확인하세요.');if(input.section==='occupation'&&'occupationCode' in input.values){const code=String(next.occupationCode??'').trim();if(code&&!/^\d{3}$/.test(code))throw new Error('신고 직종코드는 3자리입니다.');next.occupationCode=code;next.occupationCodeManual=!!code;next.occupationCodeSource=code?'직원 원천정보':'직종 매핑';}const store=input.section==='occupation'?STORES.assignments:input.section==='person'?STORES.persons:input.section==='employment'?STORES.employments:input.section==='address'?STORES.addresses:input.section==='bank'?STORES.bankAccounts:input.section==='tax'?STORES.taxProfiles:STORES.socialInsuranceProfiles;const tx=this.requireDb().transaction([store,STORES.auditLogs],'readwrite'),done=txDone(tx);tx.objectStore(store).put(next);tx.objectStore(STORES.auditLogs).put({id:crypto.randomUUID(),occurredAt:new Date().toISOString(),actor:'HR_ADMIN',action:'EDIT_EMPLOYEE_MASTER',entityType:input.section,entityId:old.id,detail:JSON.stringify({reason:input.reason,before:old,after:next})});await done
+    if(!input.reason.trim())throw new Error('수정 사유가 필요합니다.');const detail=await this.getEmployeeMaster(input.employmentId);if(!detail)throw new Error('직원을 찾을 수 없습니다.');const {masterFields}=await import('../../domain/masterEdit');const fields:readonly string[]=masterFields[input.section];if(!fields||Object.keys(input.values).some(k=>!fields.includes(k)))throw new Error('수정할 수 없는 필드입니다.');if(input.section==='insurance')return editInsurance(this.requireDb(),input);const old=input.section==='occupation'?detail.assignmentHistory.find(a=>!a.effectiveTo):input.section==='person'?detail.person:input.section==='employment'?await this.getOne<Employment>(STORES.employments,input.employmentId):input.section==='address'?detail.address:input.section==='bank'?detail.bankAccounts.find(r=>!r.effectiveEndDate&&r.isPayrollAccount):input.section==='tax'?detail.taxProfile:detail.socialInsuranceProfile;if(!old)throw new Error('현재 원천정보가 없습니다. 해당 등록 기능을 먼저 사용하세요.');const next={...old,...input.values} as Record<string,unknown>;for(const [key,value]of Object.entries(input.values)){if((typeof (old as unknown as Record<string,unknown>)[key]==='boolean'||['longTermCareReduction','healthDependentRegistered','basicLivelihoodReduction'].includes(key))&&typeof value!=='boolean')throw new Error('참/거짓 값을 확인하세요.')}if(input.section==='person'&&(!String(next.fullName).trim()||!['M','F'].includes(String(next.gender))))throw new Error('이름·성별 값을 확인하세요.');if(input.section==='employment'&&(!/^\d{4}-\d{2}-\d{2}$/.test(String(next.hireDate))||next.terminationDate&&String(next.terminationDate)<String(next.hireDate)))throw new Error('입사·퇴사일을 확인하세요.');if(input.section==='occupation'&&'occupationCode' in input.values){const code=String(next.occupationCode??'').trim();if(code&&!/^\d{3}$/.test(code))throw new Error('신고 직종코드는 3자리입니다.');next.occupationCode=code;next.occupationCodeManual=!!code;next.occupationCodeSource=code?'직원 원천정보':'직종 매핑';}const store=input.section==='occupation'?STORES.assignments:input.section==='person'?STORES.persons:input.section==='employment'?STORES.employments:input.section==='address'?STORES.addresses:input.section==='bank'?STORES.bankAccounts:input.section==='tax'?STORES.taxProfiles:STORES.socialInsuranceProfiles;const tx=this.requireDb().transaction([store,STORES.auditLogs],'readwrite'),done=txDone(tx);tx.objectStore(store).put(next);tx.objectStore(STORES.auditLogs).put({id:crypto.randomUUID(),occurredAt:new Date().toISOString(),actor:'HR_ADMIN',action:'EDIT_EMPLOYEE_MASTER',entityType:input.section,entityId:old.id,detail:JSON.stringify({reason:input.reason,before:old,after:next})});await done
   }
   async savePersonNames(id:string,names:{fullName:string;englishName:string;hanjaName:string},reviewed:boolean){
     const check=reviewNames(names.fullName,names.englishName,names.hanjaName);if(check.errors.length||check.warnings.length&&!reviewed)throw new Error([...check.errors,...check.warnings].join(' '));
@@ -687,7 +690,7 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
     for(const entry of entries){const contract=contracts.find(c=>c.employmentId===entry.employmentId);entry.ordinaryMonthlyHoursSnapshot=contract?.ordinaryMonthlyHours??209;if(contract?.policyReview&&contract.ordinaryMonthlyHours&&contractAttendance.some(a=>a.employmentId===entry.employmentId&&a.period===run.period))entry.calculationInputs={ordinaryMonthlyHours:contract.ordinaryMonthlyHours,overtimeHours:0,nightHours:0,holidayHours:0,holidayOvertimeHours:0}}
     if(demo||company.demoScenarioVersion){const items=await this.listPayrollItemMasters(),leaves=await this.listLeaveCases(),attendance=await this.listAttendanceMonthlySummaries();for(let i=0;i<entries.length;i++){const a=attendance.find(a=>a.employmentId===entries[i].employmentId&&a.period===run.period);if(a)entries[i].calculationInputs={ordinaryMonthlyHours:contracts.find(c=>c.employmentId===entries[i].employmentId)?.ordinaryMonthlyHours??209,overtimeHours:a.overtimeHours,nightHours:a.nightHours,holidayHours:a.holidayHours,holidayOvertimeHours:0};else entries[i].calculationInputs=null;entries[i]=this.demoEntry(entries[i],run,items,leaves,dependents).entry}}
     const db=this.requireDb(); const tx=db.transaction([STORES.payrollRuns,STORES.payrollEntries,STORES.auditLogs],'readwrite'); const done=txDone(tx)
-    tx.objectStore(STORES.payrollRuns).put(run); entries.forEach((entry)=>tx.objectStore(STORES.payrollEntries).put(entry))
+    tx.objectStore(STORES.payrollRuns).put(run); entries.forEach((entry)=>tx.objectStore(STORES.payrollEntries).put(applyInsurance(entry,socialProfiles,input.period)))
     tx.objectStore(STORES.auditLogs).put({id:`AUD-${crypto.randomUUID()}`,occurredAt:now,actor:'HR_ADMIN',action:'CREATE_PAYROLL_RUN',entityType:'PAYROLL_RUN',entityId:run.id,detail:`${input.period} 급여 Run을 ${entries.length}명 대상으로 생성했습니다.`} satisfies AuditLog)
     await done; return run
   }
@@ -741,7 +744,7 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
       incomeTaxManual:0,memo:'수동 추가',status:'DRAFT',updatedAt:now,
     }
     const db=this.requireDb(); const tx=db.transaction([STORES.payrollEntries,STORES.payrollRuns,STORES.auditLogs],'readwrite'); const done=txDone(tx)
-    tx.objectStore(STORES.payrollEntries).put(entry); tx.objectStore(STORES.payrollRuns).put({...run,status:'DRAFT',calculatedAt:null,validatedAt:null,confirmedAt:null})
+    tx.objectStore(STORES.payrollEntries).put(applyInsurance(entry,socialProfiles,run.period)); tx.objectStore(STORES.payrollRuns).put({...run,status:'DRAFT',calculatedAt:null,validatedAt:null,confirmedAt:null})
     tx.objectStore(STORES.auditLogs).put({id:`AUD-${crypto.randomUUID()}`,occurredAt:now,actor:'HR_ADMIN',action:'ADD_PAYROLL_ENTRY',entityType:'PAYROLL_ENTRY',entityId:entry.id,detail:`${entry.employeeNameSnapshot}을(를) ${run.period} 급여 대상에 추가했습니다.`} satisfies AuditLog)
     await done; return entry
   }
@@ -802,7 +805,7 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
   async attendanceMonthBasis(employmentId:string,period:string){const employee=await this.getEmployee(employmentId);if(!employee)throw new Error('직원을 찾을 수 없습니다.');const ctx=await this.policyContext(),setting=ctx.settings.find(s=>s.employmentId===employmentId),schedule=ctx.schedules.find(s=>s.id===setting?.workScheduleId);return attendanceBasis(period,employee,setting,schedule,await this.listAttendanceDailyRecords(),(await this.operations()).calendarEvents)}
   async calculatePayrollRun(runId:string, overrides?:Record<string,boolean>|null, validate=true):Promise<PayrollResult[]>{
     // Read source hours, calculate and persist the consumed revision under one lock.
-    const tx=this.requireDb().transaction([STORES.payrollEntries,STORES.payrollResults,STORES.payrollRuns,STORES.payrollItemMasters,STORES.attendanceMonthlySummaries,STORES.attendanceDailyRecords,STORES.leaveCases,STORES.auditLogs,STORES.company],'readwrite')
+    const tx=this.requireDb().transaction([STORES.payrollEntries,STORES.payrollResults,STORES.payrollRuns,STORES.payrollItemMasters,STORES.attendanceMonthlySummaries,STORES.attendanceDailyRecords,STORES.leaveCases,STORES.auditLogs,STORES.company,STORES.socialInsuranceProfiles,STORES.attendanceSettings,STORES.workSchedules,STORES.calendarEvents,STORES.policyDocuments,STORES.employments,STORES.assignments],'readwrite')
     const done=txDone(tx)
     try {
     const all=<T>(store:string)=>requestToPromise<T[]>(tx.objectStore(store).getAll())
@@ -811,15 +814,27 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
     let entries=(await all<PayrollEntry>(STORES.payrollEntries)).filter(e=>e.runId===runId); if(entries.length===0) throw new Error('급여 대상자가 없습니다.')
     const storedItems=(await all<PayrollItemMaster>(STORES.payrollItemMasters)).map(i=>i.code==='P101'?{ordinaryWage:true,minimumWage:true,pensionIncluded:true,healthIncluded:true,employmentIncluded:true,...i}:i)
     const currentItems=[...storedItems,...extraItems.filter(i=>!storedItems.some(r=>r.code===i.code))].sort((a,b)=>a.sortOrder-b.sortOrder)
-    const items=overrides===undefined&&run.itemSnapshot?run.itemSnapshot:currentItems
-    const effectiveOverrides=overrides===undefined&&run.itemOverrides?run.itemOverrides:Object.fromEntries(items.map(i=>[i.code,overrides?.[i.code]??i.active]))
+    const snapshotItems=overrides===undefined&&run.itemSnapshot?run.itemSnapshot:currentItems
+    // Old editable runs predate the non-premium additional-work item. Preserve every existing setting.
+    const items=snapshotItems.some(i=>i.code==='P123')?snapshotItems:[...snapshotItems,...extraItems.filter(i=>i.code==='P123')]
+    const effectiveOverrides=Object.fromEntries(items.map(i=>[i.code,overrides===undefined&&run.itemOverrides?run.itemOverrides[i.code]??i.active:overrides?.[i.code]??i.active]))
     const attendance=(await all<AttendanceMonthlySummary>(STORES.attendanceMonthlySummaries)).filter(a=>a.period===run.period)
-    const daily=await all<AttendanceDailyRecord>(STORES.attendanceDailyRecords)
-    entries=entries.map(entry=>{
+    const daily=premiumRecordWindow(await all<AttendanceDailyRecord>(STORES.attendanceDailyRecords),run.period)
+    const insuranceProfiles=await all<SocialInsuranceProfile>(STORES.socialInsuranceProfiles),settings=await all<AttendanceSetting>(STORES.attendanceSettings),schedules=await all<WorkSchedule>(STORES.workSchedules),events=await all<CalendarEvent>(STORES.calendarEvents),documents=await all<import('../../modules/operations/operations').PolicyDocument>(STORES.policyDocuments),employments=await all<Employment>(STORES.employments),assignments=await all<Assignment>(STORES.assignments)
+    entries=entries.map(raw=>{
+      const entry=applyInsurance(raw,insuranceProfiles,run.period)
       if(!entry.calculationInputs)return entry // Explicit manual amount mode stays manual.
-      const source=attendance.find(a=>a.employmentId===entry.employmentId)
+      let source=attendance.find(a=>a.employmentId===entry.employmentId)
       if(!source)throw new Error(`${entry.employeeNumberSnapshot}: 근태 연동 원본이 없습니다. 근태를 등록하거나 수기 금액 방식을 선택하세요.`)
-      return {...entry,attendanceBasisSnapshot:source.basis,calculationInputs:{...entry.calculationInputs,ordinaryMonthlyHours:source.basis?.ordinaryMonthlyHours??entry.calculationInputs.ordinaryMonthlyHours,overtimeHours:source.overtimeHours,nightHours:source.nightHours,holidayHours:source.holidayHours,holidayOvertimeHours:daily.filter(d=>d.employmentId===entry.employmentId&&d.workDate.startsWith(run.period)).reduce((sum,d)=>sum+(d.holidayOvertimeHours??0),0)},attendanceRevision:source.revision??0}
+      const employment=employments.find(e=>e.id===entry.employmentId)!,setting=settings.find(s=>s.employmentId===entry.employmentId),schedule=schedules.find(s=>s.id===setting?.workScheduleId),assignment=assignments.filter(a=>a.employmentId===entry.employmentId&&a.effectiveFrom<=run.period+'-31').sort((a,b)=>b.effectiveFrom.localeCompare(a.effectiveFrom))[0],employee={employmentId:entry.employmentId,organizationId:assignment?.organizationId??'',hireDate:employment.hireDate,terminationDate:employment.terminationDate}
+      const derived=derivePremiumTime(daily,employee,setting,schedule,events,documents),basis=attendanceBasis(run.period,employee,setting,schedule,derived,events)
+      if(derived.some(r=>r.workDate.startsWith(run.period))){
+        const recomputed=summaryWithBasis(source,derived,basis)
+        if(['overtimeHours','nightHours','holidayHours'].some(k=>source![k as keyof AttendanceMonthlySummary]!==recomputed[k as keyof AttendanceMonthlySummary]))basis.premiumReview=[...(basis.premiumReview??[]),'근태 원장과 계약·주간 재산정 수당시간이 다릅니다. 근태를 검토·저장 후 재검증하세요.']
+        source={...recomputed,revision:source.revision}
+      }else if(entry.calculationInputs.overtimeHours||entry.calculationInputs.holidayHours){source={...source,basis:{...basis,premiumReview:['일별 근태 미입력: 주간·휴일·계약시간을 확인하세요.']}}}
+      entry.premiumSourceSignature=premiumSourceSignature(daily,employee,setting,schedule,events,documents,run.period)
+      return {...entry,attendanceBasisSnapshot:source.basis,calculationInputs:{...entry.calculationInputs,ordinaryMonthlyHours:source.basis?.ordinaryMonthlyHours??entry.calculationInputs.ordinaryMonthlyHours,overtimeHours:source.overtimeHours,nightHours:source.nightHours,holidayHours:source.holidayHours,holidayOvertimeHours:derived.filter(d=>d.employmentId===entry.employmentId&&d.workDate.startsWith(run.period)).reduce((sum,d)=>sum+(d.holidayOvertimeHours??0),0)},attendanceRevision:source.revision??0}
     })
     const settlementSettings=run.settlementSnapshot??(await all<Company>(STORES.company))[0]?.settlements??defaultSettlements
     const leaves=await all<LeaveCase>(STORES.leaveCases)
@@ -849,8 +864,26 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
     return {warnings:results.reduce((n,r)=>n+r.warnings.length,0),errors:results.reduce((n,r)=>n+r.errors.length,0)}
   }
 
+  private async assertPayrollConfirmationSources(tx:IDBTransaction,run:PayrollRun){
+      const entries=await requestToPromise<PayrollEntry[]>(tx.objectStore(STORES.payrollEntries).getAll())
+      const summaries=await requestToPromise<AttendanceMonthlySummary[]>(tx.objectStore(STORES.attendanceMonthlySummaries).getAll())
+      const profiles=await requestToPromise<SocialInsuranceProfile[]>(tx.objectStore(STORES.socialInsuranceProfiles).getAll()),results=await requestToPromise<PayrollResult[]>(tx.objectStore(STORES.payrollResults).getAll())
+      for(const e of entries.filter(e=>e.runId===run.id)){
+        const {from,to}=qualificationWindow(e,run.period),current=resolveInsurance(profiles,e.employmentId,from,to),result=results.find(r=>r.runId===run.id&&r.employmentId===e.employmentId)
+        if(current.errors.length)throw new Error(e.employeeNumberSnapshot+': '+current.errors.join(' / '))
+        if(current.source!==e.insuranceQualificationSnapshot?.source||!result||result.errors.length)throw new Error('보험자격·급여 결과가 변경되었거나 미검증입니다. 다시 계산·검증하세요.')
+      }
+      const all=<T>(s:string)=>requestToPromise<T[]>(tx.objectStore(s).getAll()),settings=await all<AttendanceSetting>(STORES.attendanceSettings),schedules=await all<WorkSchedule>(STORES.workSchedules),daily=await all<AttendanceDailyRecord>(STORES.attendanceDailyRecords),events=await all<CalendarEvent>(STORES.calendarEvents),documents=await all<import('../../modules/operations/operations').PolicyDocument>(STORES.policyDocuments),employments=await all<Employment>(STORES.employments),assignments=await all<Assignment>(STORES.assignments)
+      for(const e of entries.filter(e=>e.runId===run.id&&e.calculationInputs)){
+        const employment=employments.find(v=>v.id===e.employmentId)!,setting=settings.find(s=>s.employmentId===e.employmentId),schedule=schedules.find(s=>s.id===setting?.workScheduleId),assignment=assignments.filter(a=>a.employmentId===e.employmentId&&a.effectiveFrom<=run.period+'-31').sort((a,b)=>b.effectiveFrom.localeCompare(a.effectiveFrom))[0],employee={employmentId:e.employmentId,organizationId:assignment?.organizationId??'',hireDate:employment.hireDate,terminationDate:employment.terminationDate}
+        if(e.premiumSourceSignature!==premiumSourceSignature(daily,employee,setting,schedule,events,documents,run.period))throw new Error('계약·휴일·주간 근태 원본 변경: 다시 계산·검증하세요.')
+        const a=summaries.find(a=>a.employmentId===e.employmentId&&a.period===run.period),i=e.calculationInputs!
+        if(!a||e.attendanceRevision!==(a.revision??0)||i.overtimeHours!==a.overtimeHours||i.nightHours!==a.nightHours||i.holidayHours!==a.holidayHours)throw new Error('계산에 사용한 근태와 원본이 다릅니다. 다시 검증하세요.')
+      }
+  }
+
   async setPayrollRunStatus(runId:string,status:PayrollRunStatus):Promise<PayrollRun>{
-    const tx=this.requireDb().transaction([STORES.payrollRuns,STORES.payrollEntries,STORES.attendanceMonthlySummaries,STORES.company,STORES.auditLogs],'readwrite'),done=txDone(tx)
+    const tx=this.requireDb().transaction([STORES.payrollRuns,STORES.payrollEntries,STORES.attendanceMonthlySummaries,STORES.company,STORES.auditLogs,STORES.socialInsuranceProfiles,STORES.payrollResults,STORES.attendanceSettings,STORES.workSchedules,STORES.calendarEvents,STORES.policyDocuments,STORES.employments,STORES.assignments,STORES.attendanceDailyRecords],'readwrite'),done=txDone(tx)
     try {
     const run=await requestToPromise<PayrollRun|undefined>(tx.objectStore(STORES.payrollRuns).get(runId)); if(!run) throw new Error('급여 Run을 찾을 수 없습니다.')
     if(!['CONFIRMED','CLOSED','PAID'].includes(status)) throw new Error('확정 또는 마감 전환만 허용됩니다.')
@@ -860,14 +893,7 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
     if(status==='CLOSED' && !(await requestToPromise<Company[]>(tx.objectStore(STORES.company).getAll()))[0]?.attendanceClosed?.[run.period])throw new Error('먼저 해당 월의 근태 마감을 완료하세요.')
     if(status==='CLOSED' && run.status!=='CONFIRMED') throw new Error('확정된 급여만 마감할 수 있습니다.')
     if(status==='PAID'&&run.status!=='CLOSED')throw new Error('급여 마감 후에만 지급 완료할 수 있습니다.')
-    if(status==='CONFIRMED'){
-      const entries=await requestToPromise<PayrollEntry[]>(tx.objectStore(STORES.payrollEntries).getAll())
-      const summaries=await requestToPromise<AttendanceMonthlySummary[]>(tx.objectStore(STORES.attendanceMonthlySummaries).getAll())
-      for(const e of entries.filter(e=>e.runId===runId&&e.calculationInputs)){
-        const a=summaries.find(a=>a.employmentId===e.employmentId&&a.period===run.period),i=e.calculationInputs!
-        if(!a||e.attendanceRevision!==(a.revision??0)||i.overtimeHours!==a.overtimeHours||i.nightHours!==a.nightHours||i.holidayHours!==a.holidayHours)throw new Error('계산에 사용한 근태와 원본이 다릅니다. 다시 검증하세요.')
-      }
-    }
+    if(status==='CONFIRMED')await this.assertPayrollConfirmationSources(tx,run)
     const now=new Date().toISOString(); const next:PayrollRun={...run,status,paidAt:status==='PAID'?now:run.paidAt,confirmedAt:status==='CONFIRMED'?now:run.confirmedAt,closedAt:status==='CLOSED'?now:run.closedAt}
     tx.objectStore(STORES.payrollRuns).put(next); tx.objectStore(STORES.auditLogs).put({id:`AUD-${crypto.randomUUID()}`,occurredAt:now,actor:'HR_ADMIN',action:`PAYROLL_${status}`,entityType:'PAYROLL_RUN',entityId:runId,detail:`${run.period} 급여 Run 상태를 ${status}로 변경했습니다.`} satisfies AuditLog)
     await done; return next
@@ -878,11 +904,15 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
     const stores={attendance:STORES.attendanceMonthlySummaries,annual:STORES.annualLeaveLedgers,daily:STORES.dailyWorkRecords,retirement:STORES.retirementSettlements,yearend:STORES.yearEndTaxCases}
     if(!ids.length||new Set(ids).size!==ids.length)throw new Error('확정할 자료를 선택하세요.')
     const store=stores[section],now=new Date().toISOString()
-    const tx=this.requireDb().transaction([store,STORES.auditLogs],'readwrite'),done=txDone(tx)
+    const tx=this.requireDb().transaction([store,STORES.auditLogs,...(section==='daily'?[STORES.dailyWorkers,STORES.payrollItemMasters,STORES.company]:[])],'readwrite'),done=txDone(tx)
     const requests=ids.map(id=>requestToPromise(tx.objectStore(store).get(id)))
     try{
       const rows=await Promise.all(requests)
       if(rows.some(r=>!r))throw new Error('먼저 입력값을 저장한 뒤 확정하세요.')
+      if(section==='daily'){
+        const workers=await requestToPromise<DailyWorker[]>(tx.objectStore(STORES.dailyWorkers).getAll()),items=await requestToPromise<PayrollItemMaster[]>(tx.objectStore(STORES.payrollItemMasters).getAll())
+        for(const row of rows as DailyWorkRecord[]){const w=workers.find(w=>w.id===row.dailyWorkerId);if(!w)throw new Error('일용직 원장이 없습니다.');const current=calculateDailyWorkRecord(w,row.workDate,row.hours,row.note,row,items);if(current.insuranceErrors?.length)throw new Error(current.insuranceErrors.join(' / '));if(['grossPay','incomeTax','localIncomeTax','employmentInsurance','netPay'].some(k=>current[k as keyof DailyWorkRecord]!==row[k as keyof DailyWorkRecord])||JSON.stringify(current.insuranceQualificationSnapshot)!==JSON.stringify(row.insuranceQualificationSnapshot))throw new Error('일용직 자격·공제액 변경: 근무내역을 다시 저장하세요.')}
+      }
       if(section==='yearend'&&rows.some(r=>r.estimatedFinalTax===null))throw new Error('최종 소득세를 입력한 뒤 확정하세요.')
       if(rows.some(r=>r.confirmedAt||r.status==='CONFIRMED'))throw new Error('이미 확정된 자료입니다.')
       for(const r of rows)tx.objectStore(store).put({...r,confirmedAt:now,confirmedBy:'HR_ADMIN',...(['retirement','yearend'].includes(section)?{status:'CONFIRMED',manualEdited:true}:{})})
@@ -1012,9 +1042,16 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
   }
   async dailyClosedPeriods(){return (await this.getCompany()).dailyClosed??{}}
   async closeDaily(period:string){
-    const rows=(await this.listDailyWorkRecords()).filter(r=>r.workDate.startsWith(period))
-    if(!rows.length||rows.some(r=>!r.confirmedAt))throw new Error('해당 월 전체 신고자료를 먼저 확정하세요.')
-    const c=await this.getCompany();await this.put(STORES.company,{...c,dailyClosed:{...c.dailyClosed,[period]:new Date().toISOString()}})
+    if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(period))throw new Error('마감월을 확인하세요.')
+    const tx=this.requireDb().transaction([STORES.dailyWorkRecords,STORES.company,STORES.auditLogs],'readwrite'),done=txDone(tx)
+    try{
+      const rows=(await requestToPromise<DailyWorkRecord[]>(tx.objectStore(STORES.dailyWorkRecords).getAll())).filter(r=>r.workDate.startsWith(period)),c=(await requestToPromise<Company[]>(tx.objectStore(STORES.company).getAll()))[0]
+      if(!rows.length||rows.some(r=>!r.confirmedAt))throw new Error('해당 월 전체 신고자료를 먼저 확정하세요.')
+      if(rows.some(r=>r.insuranceErrors?.length||!r.insuranceQualificationSnapshot))throw new Error('보험자격 미확인 자료가 있습니다. 정정·재검증이 필요합니다.')
+      tx.objectStore(STORES.company).put({...c,dailyClosed:{...c.dailyClosed,[period]:new Date().toISOString()}})
+      tx.objectStore(STORES.auditLogs).put({id:'AUD-'+crypto.randomUUID(),occurredAt:new Date().toISOString(),actor:'HR_ADMIN',action:'CLOSE_DAILY',entityType:'DAILY',entityId:period,detail:'월 전체 확정·보험자격 검증 후 마감'})
+      await done
+    }catch(e){try{tx.abort()}catch{}await done.catch(()=>{});throw e}
   }
   private demoEntry(entry:PayrollEntry,run:PayrollRun,items:PayrollItemMaster[],leaves:LeaveCase[],dependents:Dependent[]){
     const month=Number(run.period.slice(5)),seq=Number(entry.employeeNumberSnapshot.replace(/\D/g,''))||1
@@ -1081,17 +1118,28 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
         const entries=allEntries.filter(e=>e.runId===run.id),results=allResults.filter(r=>r.runId===run.id),rows=attendance.filter(r=>r.period===run.period)
         if(!entries.length||entries.some(e=>!rows.some(r=>r.employmentId===e.employmentId)))throw new Error(`${run.period}: 급여 대상자의 근태가 누락되었습니다.`)
         let latest=run
-        const reusable=run.status!=='DRAFT'&&!run.attendanceStale&&results.length===entries.length&&results.every(r=>!r.errors.length)&&entries.every(e=>e.status==='CALCULATED')
-        if(!reusable){const validation=await this.validatePayrollRun(run.id);if(validation.errors)throw new Error(`${run.period}: 급여 입력 오류를 먼저 수정하세요.`);latest=(await this.getPayrollRun(run.id))!}
+        const reusable=run.status==='VALIDATED'&&!run.attendanceStale&&results.length===entries.length&&results.every(r=>!r.errors.length&&r.ruleVersion===PAYROLL_RULE_VERSION)&&entries.every(e=>e.status==='CALCULATED'&&e.insuranceQualificationSnapshot&&!e.insuranceQualificationSnapshot.errors.length)
+        // An incomplete demo is reviewable data, not a reason to fail application startup or mark it paid.
+        if(run.status==='CALCULATED'&&!run.attendanceStale&&results.length===entries.length&&results.some(r=>r.errors.length))continue
+        if(!reusable){const validation=await this.validatePayrollRun(run.id);if(validation.errors)continue;latest=(await this.getPayrollRun(run.id))!}
         nextRuns.push({...latest,status:'PAID',validatedAt:latest.validatedAt??now,confirmedAt:latest.confirmedAt??now,closedAt:latest.closedAt??now,paidAt:`${latest.payDate}T09:00:00+09:00`})
       }
+      if(nextRuns.length){
       const company=await this.getCompany(),attendanceClosed={...company.attendanceClosed};nextRuns.forEach(r=>attendanceClosed[r.period]=now)
-      const tx=this.requireDb().transaction([STORES.payrollRuns,STORES.attendanceMonthlySummaries,STORES.company,STORES.leaveCases,STORES.auditLogs],'readwrite'),done=txDone(tx)
+      const tx=this.requireDb().transaction([STORES.payrollRuns,STORES.payrollEntries,STORES.payrollResults,STORES.socialInsuranceProfiles,STORES.attendanceMonthlySummaries,STORES.attendanceDailyRecords,STORES.attendanceSettings,STORES.workSchedules,STORES.calendarEvents,STORES.policyDocuments,STORES.employments,STORES.assignments,STORES.company,STORES.leaveCases,STORES.auditLogs],'readwrite'),done=txDone(tx)
+      try{
+      for(const candidate of nextRuns){
+        const live=await requestToPromise<PayrollRun>(tx.objectStore(STORES.payrollRuns).get(candidate.id))
+        if(live.status!=='VALIDATED'||live.attendanceStale||live.calculatedAt!==candidate.calculatedAt||live.validatedAt!==candidate.validatedAt)throw new Error('더미 이력 생성 중 급여가 변경되었습니다. 다시 조회하세요.')
+        await this.assertPayrollConfirmationSources(tx,live)
+      }
       nextRuns.forEach(r=>tx.objectStore(STORES.payrollRuns).put(r))
       attendance.filter(r=>nextRuns.some(run=>run.period===r.period)&&!r.confirmedAt).forEach(r=>tx.objectStore(STORES.attendanceMonthlySummaries).put({...r,confirmedAt:now,confirmedBy:'HR_ADMIN'}))
       tx.objectStore(STORES.company).put({...company,attendanceClosed})
       tx.objectStore(STORES.auditLogs).put({id:`AUD-${crypto.randomUUID()}`,occurredAt:now,actor:'HR_ADMIN',action:'INITIALIZE_PAID_DEMO_HISTORY',entityType:'PAYROLL_RUN',entityId:nextRuns.map(r=>r.id).join(','),detail:JSON.stringify({periods:nextRuns.map(r=>r.period),validation:'complete results without errors',status:'PAID'})})
       await done
+      }catch(error){try{tx.abort()}catch{}await done.catch(()=>{});throw error}
+      }
     }
     await this.upgradeDemoScenarios()
     await repairDemoOperations(this.requireDb(),await this.listEmployees())
@@ -1160,14 +1208,31 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
     const dailySeen=new Set<string>()
     const calendar=(await this.operations()).calendarEvents
     const contractSettings=await this.getAll<AttendanceSetting>(STORES.attendanceSettings),schedules=await this.getAll<WorkSchedule>(STORES.workSchedules)
-    const nextDaily=daily.map(r=>{
+    const existingDaily=await this.listAttendanceDailyRecords()
+    let nextDaily:AttendanceDailyRecord[]=daily.map(r=>{
       const e=employeeMap.get(r.employmentId)
       if(!e||!/^\d{4}-\d{2}-\d{2}$/.test(r.workDate)||new Date(r.workDate+'T00:00:00Z').toISOString().slice(0,10)!==r.workDate||r.workDate<e.hireDate||(e.terminationDate&&r.workDate>e.terminationDate))throw new Error('근무일과 재직기간을 확인하세요.')
       const key=`${r.employmentId}-${r.workDate}`;if(dailySeen.has(key))throw new Error('직원·근무일이 중복되었습니다.');dailySeen.add(key)
-      const setting=contractSettings.find(s=>s.employmentId===r.employmentId),contract=resolveContract(setting,schedules.find(s=>s.id===setting?.workScheduleId),r.workDate),policy=dayPolicy(r.workDate,calendar,e),effective={...r,scheduledHours:contract?contractHours(contract).dailyHours:undefined,holiday:r.holiday||policy.statutory||policy.companyOff||!!contract&&!contract.workDays.includes(weekDays[new Date(r.workDate+'T00:00:00Z').getUTCDay()])};return {...effective,...calculateAttendanceDay(effective),manualEdited:true,source:'MANUAL',exceptionWork:policy.off&&r.workedHours>0,id:`ATTD-${key}`,updatedAt:now,updatedBy:'HR_ADMIN',editReason:reason}
+      const setting=contractSettings.find(s=>s.employmentId===r.employmentId),contract=resolveContract(setting,schedules.find(s=>s.id===setting?.workScheduleId),r.workDate),policy=dayPolicy(r.workDate,calendar,e),effective={...r,scheduledHours:contract?contractHours(contract).dailyHours:undefined,holiday:r.holiday};return {...effective,...calculateAttendanceDay(effective),manualEdited:true,source:'MANUAL',exceptionWork:policy.off&&r.workedHours>0,id:existingDaily.find(d=>d.employmentId===r.employmentId&&d.workDate===r.workDate)?.id??`ATTD-${key}`,updatedAt:now,updatedBy:'HR_ADMIN',editReason:reason}
     })
-    const existingDaily=await this.listAttendanceDailyRecords(),mergedDaily=new Map(existingDaily.map(r=>[r.employmentId+'|'+r.workDate,r]))
+    const mergedDaily=new Map(existingDaily.map(r=>[r.employmentId+'|'+r.workDate,r]))
     nextDaily.forEach(r=>mergedDaily.set(r.employmentId+'|'+r.workDate,r))
+    // A changed weekday can alter premiums in the adjacent month of the same work week.
+    const documents=(await this.operations()).policyDocuments,weekDependencies=new Set<string>()
+    for(const employmentId of new Set(nextDaily.map(r=>r.employmentId))){
+      const e=employeeMap.get(employmentId)!,setting=contractSettings.find(s=>s.employmentId===employmentId),schedule=schedules.find(s=>s.id===setting?.workScheduleId)
+      const dates=new Set(nextDaily.filter(r=>r.employmentId===employmentId).flatMap(r=>weekOf(r.workDate,resolveContract(setting,schedule,r.workDate)?.weekStartDay??'MON')))
+      dates.forEach(d=>weekDependencies.add(employmentId+'|'+d))
+      for(const derived of derivePremiumTime([...mergedDaily.values()],e,setting,schedule,calendar,documents).filter(r=>dates.has(r.workDate))){
+        const old=mergedDaily.get(derived.employmentId+'|'+derived.workDate)
+        if(JSON.stringify(old)===JSON.stringify(derived))continue
+        const period=derived.workDate.slice(0,7)
+        if(company.attendanceClosed?.[period]||runs.some(r=>r.period===period&&['CONFIRMED','CLOSED','PAID'].includes(r.status))||existing.some(r=>r.employmentId===employmentId&&r.period===period&&r.confirmedAt))throw new Error('경계 주의 확정·마감 근태에 영향을 줍니다. 정정 절차를 먼저 진행하세요.')
+        periods.add(period);mergedDaily.set(derived.employmentId+'|'+derived.workDate,derived)
+        const i=nextDaily.findIndex(r=>r.employmentId===derived.employmentId&&r.workDate===derived.workDate)
+        if(i>=0)nextDaily[i]=derived;else nextDaily.push(derived)
+      }
+    }
     const changedMonths=new Map(nextDaily.map(r=>[r.employmentId+'|'+r.workDate.slice(0,7),r]))
     for(const r of changedMonths.values()){
       const period=r.workDate.slice(0,7),index=next.findIndex(n=>n.employmentId===r.employmentId&&n.period===period),e=employeeMap.get(r.employmentId)!
@@ -1177,8 +1242,12 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
       const combined={...summaryWithBasis(old,allDays,attendanceBasis(period,e,setting,schedules.find(s=>s.id===setting?.workScheduleId),allDays,calendar)),revision:(original?.revision??0)+1,manualEdited:true,updatedBy:'HR_ADMIN',updatedAt:now,editReason:reason}
       if(index>=0)next[index]=combined;else next.push(combined)
     }
-    const tx=this.requireDb().transaction([STORES.company,STORES.attendanceMonthlySummaries,STORES.attendanceDailyRecords,STORES.payrollRuns,STORES.payrollResults,STORES.auditLogs],'readwrite');const done=txDone(tx)
+    const tx=this.requireDb().transaction([STORES.company,STORES.attendanceMonthlySummaries,STORES.attendanceDailyRecords,STORES.payrollRuns,STORES.payrollResults,STORES.attendanceSettings,STORES.workSchedules,STORES.calendarEvents,STORES.policyDocuments,STORES.auditLogs],'readwrite');const done=txDone(tx)
     try{
+    for(const [store,expected] of [[STORES.attendanceSettings,contractSettings],[STORES.workSchedules,schedules],[STORES.calendarEvents,calendar],[STORES.policyDocuments,documents]] as const){
+      const live=await requestToPromise(tx.objectStore(store).getAll())
+      if(JSON.stringify(live)!==JSON.stringify(expected))throw new Error('계약·근무일정·휴일 규정이 변경되었습니다. 새로 조회하세요.')
+    }
     const latestCompany=await requestToPromise(tx.objectStore(STORES.company).get(company.id)) as Company
     if([...periods].some(p=>latestCompany.attendanceClosed?.[p]))throw new Error('근태 마감월은 수정할 수 없습니다.')
     const latestRuns=await requestToPromise(tx.objectStore(STORES.payrollRuns).getAll()) as PayrollRun[]
@@ -1188,6 +1257,8 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
       const original=existing.find(r=>r.id===row.id)
       if(JSON.stringify(current)!==JSON.stringify(original))throw new Error('다른 화면에서 근태가 변경되었습니다. 새로 조회한 뒤 수정하세요.')
     }
+    const currentDaily=await requestToPromise<AttendanceDailyRecord[]>(tx.objectStore(STORES.attendanceDailyRecords).getAll()),dependencies=(rows:AttendanceDailyRecord[])=>rows.filter(r=>weekDependencies.has(r.employmentId+'|'+r.workDate)).sort((a,b)=>a.id.localeCompare(b.id))
+    if(JSON.stringify(dependencies(currentDaily))!==JSON.stringify(dependencies(existingDaily)))throw new Error('주간 근태가 다른 화면에서 변경되었습니다. 새로 조회하세요.')
     for(const row of nextDaily){
       const current=await requestToPromise(tx.objectStore(STORES.attendanceDailyRecords).get(row.id))
       const original=existingDaily.find(r=>r.id===row.id)
@@ -1290,8 +1361,19 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
   async saveDailyWorkersBatch(workers:DailyWorker[]):Promise<void>{
     const mappings=(await this.operations()).occupationCodeMappings,company=await this.getCompany();const existing=await this.listDailyWorkers(),records=await this.listDailyWorkRecords(),orgs=await this.listOrganizations(),seen=new Set<string>()
     const validDate=(d:string)=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d
-    const next=workers.map(w=>{const old=existing.find(e=>e.id===w.id);if(!old||seen.has(w.id))throw new Error('중복·잘못된 일용직입니다.');seen.add(w.id);if(records.some(r=>r.dailyWorkerId===w.id&&r.confirmedAt))throw new Error('확정된 근무기록이 있는 일용직 정보는 수정할 수 없습니다.');if(!orgs.some(o=>o.id===w.organizationId)||!w.job.trim()||!['ACTIVE','ENDED'].includes(w.status))throw new Error('일용직 조직·직무·상태를 확인하세요.');if(!Number.isFinite(w.dailyRate)||w.dailyRate<0||!validDate(w.startDate)||(w.endDate&&(!validDate(w.endDate)||w.endDate<w.startDate)))throw new Error('일용직 일급·기간을 확인하세요.');if(records.some(r=>r.dailyWorkerId===w.id&&(r.workDate<w.startDate||(w.endDate&&r.workDate>w.endDate))))throw new Error('기존 근무기록을 포함하는 근무기간으로 입력하세요.');return {...w,occupationCode:w.occupationCodeManual?w.occupationCode:occupationCode(mappings,w.startDate,w.organizationId,w.job,company.reportingInfo?.occupationCode??defaultCompanyInfo.occupationCode),personId:old.personId,workerNumber:old.workerNumber,workerNameSnapshot:old.workerNameSnapshot}})
-    const tx=this.requireDb().transaction([STORES.dailyWorkers,STORES.auditLogs],'readwrite'),done=txDone(tx);next.forEach(w=>tx.objectStore(STORES.dailyWorkers).put(w));tx.objectStore(STORES.auditLogs).put({id:`AUD-${crypto.randomUUID()}`,occurredAt:new Date().toISOString(),actor:'HR_ADMIN',action:'EDIT_DAILY_WORKERS',entityType:'DAILY_WORKER',entityId:[...seen].join(','),detail:JSON.stringify({before:existing.filter(w=>seen.has(w.id)),after:next})});await done
+    const next=workers.map(w=>{const old=existing.find(e=>e.id===w.id);if(!old||seen.has(w.id))throw new Error('중복·잘못된 일용직입니다.');seen.add(w.id);const protectedRows=records.filter(r=>r.dailyWorkerId===w.id&&(r.confirmedAt||company.dailyClosed?.[r.workDate.slice(0,7)]));if(protectedRows.length){const without=(v:DailyWorker)=>{const {employmentInsuranceQualification:q,employmentInsuranceQualificationHistory:h,...rest}=v;return rest};if(!w.employmentInsuranceQualification||protectedRows.some(r=>r.workDate>=w.employmentInsuranceQualification!.from)||JSON.stringify(without(w))!==JSON.stringify(without(old)))throw new Error('확정된 근무기록이 있는 일용직 정보는 수정할 수 없습니다.');}if(old.employmentInsuranceQualification&&w.employmentInsuranceQualification&&w.employmentInsuranceQualification.from>old.employmentInsuranceQualification.from)w={...w,employmentInsuranceQualificationHistory:[...(old.employmentInsuranceQualificationHistory??[]),beforeQualification(old.employmentInsuranceQualification,w.employmentInsuranceQualification.from)]};if(!orgs.some(o=>o.id===w.organizationId)||!w.job.trim()||!['ACTIVE','ENDED'].includes(w.status))throw new Error('일용직 조직·직무·상태를 확인하세요.');if(!Number.isFinite(w.dailyRate)||w.dailyRate<0||!validDate(w.startDate)||(w.endDate&&(!validDate(w.endDate)||w.endDate<w.startDate)))throw new Error('일용직 일급·기간을 확인하세요.');if(records.some(r=>r.dailyWorkerId===w.id&&(r.workDate<w.startDate||(w.endDate&&r.workDate>w.endDate))))throw new Error('기존 근무기록을 포함하는 근무기간으로 입력하세요.');return {...w,occupationCode:w.occupationCodeManual?w.occupationCode:occupationCode(mappings,w.startDate,w.organizationId,w.job,company.reportingInfo?.occupationCode??defaultCompanyInfo.occupationCode),personId:old.personId,workerNumber:old.workerNumber,workerNameSnapshot:old.workerNameSnapshot}})
+    const tx=this.requireDb().transaction([STORES.dailyWorkers,STORES.dailyWorkRecords,STORES.payrollItemMasters,STORES.company,STORES.auditLogs],'readwrite'),done=txDone(tx);
+    try{
+    const currentWorkers=await requestToPromise<DailyWorker[]>(tx.objectStore(STORES.dailyWorkers).getAll()),currentRecords=await requestToPromise<DailyWorkRecord[]>(tx.objectStore(STORES.dailyWorkRecords).getAll()),latestCompany=await requestToPromise<Company>(tx.objectStore(STORES.company).get(company.id)),items=await requestToPromise<PayrollItemMaster[]>(tx.objectStore(STORES.payrollItemMasters).getAll());
+    if(JSON.stringify(currentWorkers.filter(w=>seen.has(w.id)).sort((a,b)=>a.id.localeCompare(b.id)))!==JSON.stringify(existing.filter(w=>seen.has(w.id)).sort((a,b)=>a.id.localeCompare(b.id)))||JSON.stringify(currentRecords.filter(r=>seen.has(r.dailyWorkerId)).sort((a,b)=>a.id.localeCompare(b.id)))!==JSON.stringify(records.filter(r=>seen.has(r.dailyWorkerId)).sort((a,b)=>a.id.localeCompare(b.id))))throw new Error('일용직 자격·근무내역이 변경되었습니다. 새로 조회하세요.')
+    for(const w of next){
+      const changed=records.filter(r=>r.dailyWorkerId===w.id&&!r.confirmedAt&&!latestCompany.dailyClosed?.[r.workDate.slice(0,7)])
+      if(JSON.stringify(latestCompany.dailyClosed)!==JSON.stringify(company.dailyClosed))throw new Error('일용직 마감 상태가 변경되었습니다. 새로 조회하세요.')
+      tx.objectStore(STORES.dailyWorkers).put(w)
+      changed.forEach(r=>tx.objectStore(STORES.dailyWorkRecords).put({...r,...calculateDailyWorkRecord(w,r.workDate,r.hours,r.note,r,items),id:r.id}))
+    }
+    tx.objectStore(STORES.auditLogs).put({id:`AUD-${crypto.randomUUID()}`,occurredAt:new Date().toISOString(),actor:'HR_ADMIN',action:'EDIT_DAILY_WORKERS',entityType:'DAILY_WORKER',entityId:[...seen].join(','),detail:JSON.stringify({before:existing.filter(w=>seen.has(w.id)),after:next})});await done
+    }catch(e){try{tx.abort()}catch{}await done.catch(()=>{});throw e}
   }
   async upsertDailyWorker(worker:DailyWorker):Promise<DailyWorker>{await this.saveDailyWorkersBatch([worker]);return worker}
 
@@ -1304,7 +1386,7 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
     if(existingNumbers.has(workerNumber)) throw new Error('이미 사용 중인 일용직 번호입니다.')
     const person:Person={id:personId,fullName:input.name.trim(),englishName:'',hanjaName:'',birthDate:input.birthDate||'1990-01-01',gender:'F',domesticForeignType:'DOMESTIC',nationality:'대한민국',reportingNationality:'대한민국',syntheticIdentifier:`SYN-DW-${crypto.randomUUID().slice(0,8)}`,profileImageUrl:null,mobile:input.mobile,phone:'',email:'',emergencyContactName:'',emergencyContactPhone:'',emergencyContactRelation:''}
     const company=await this.getCompany(),mappings=(await this.operations()).occupationCodeMappings
-    const worker:DailyWorker={occupationCode:occupationCode(mappings,input.startDate,input.organizationId,input.job,company.reportingInfo?.occupationCode??defaultCompanyInfo.occupationCode),occupationCodeManual:false,id,personId,workerNumber,workerNameSnapshot:person.fullName,organizationId:input.organizationId,job:input.job,status:input.status,startDate:input.startDate,endDate:input.endDate,dailyRate:input.dailyRate,bankName:input.bankName,accountNumberMasked:input.accountNumberMasked}
+    const worker:DailyWorker={employmentInsuranceQualification:input.employmentInsuranceQualification,occupationCode:occupationCode(mappings,input.startDate,input.organizationId,input.job,company.reportingInfo?.occupationCode??defaultCompanyInfo.occupationCode),occupationCodeManual:false,id,personId,workerNumber,workerNameSnapshot:person.fullName,organizationId:input.organizationId,job:input.job,status:input.status,startDate:input.startDate,endDate:input.endDate,dailyRate:input.dailyRate,bankName:input.bankName,accountNumberMasked:input.accountNumberMasked}
     const db=this.requireDb(); const tx=db.transaction([STORES.persons,STORES.dailyWorkers,STORES.auditLogs],'readwrite'); const done=txDone(tx)
     try {
     tx.objectStore(STORES.persons).add(person); tx.objectStore(STORES.dailyWorkers).add(worker)
@@ -1326,13 +1408,20 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
   }
 
   async saveDailyWorkRecordsBatch(records:DailyWorkRecord[]):Promise<void>{
-    const company=await this.getCompany();if(records.some(r=>company.dailyClosed?.[r.workDate.slice(0,7)]))throw new Error('마감된 일용직 귀속월에는 자료를 추가·수정할 수 없습니다.')
-    const existing=await this.listDailyWorkRecords()
-    if(records.some(r=>existing.some(o=>o.dailyWorkerId===r.dailyWorkerId&&o.workDate===r.workDate&&o.confirmedAt)))throw new Error('확정된 일용직 근무·수당은 수정할 수 없습니다.')
-    const tx=this.requireDb().transaction([STORES.dailyWorkRecords,STORES.auditLogs],'readwrite');const done=txDone(tx)
-    records.forEach(r=>tx.objectStore(STORES.dailyWorkRecords).put({...r,confirmedAt:undefined,confirmedBy:undefined}))
-    tx.objectStore(STORES.auditLogs).put({id:`AUD-${crypto.randomUUID()}`,occurredAt:new Date().toISOString(),actor:'HR_ADMIN',action:'UPDATE_DAILY_WORK_RECORDS',entityType:'DAILY_WORK_RECORD',entityId:records.map(r=>r.id).join(','),detail:JSON.stringify({before:existing.filter(r=>records.some(n=>n.id===r.id)),after:records})})
-    await done
+    const tx=this.requireDb().transaction([STORES.company,STORES.dailyWorkers,STORES.dailyWorkRecords,STORES.payrollItemMasters,STORES.auditLogs],'readwrite'),done=txDone(tx)
+    try{
+      const all=<T>(store:string)=>requestToPromise<T[]>(tx.objectStore(store).getAll()),company=(await all<Company>(STORES.company))[0],workers=await all<DailyWorker>(STORES.dailyWorkers),items=await all<PayrollItemMaster>(STORES.payrollItemMasters),existing=await all<DailyWorkRecord>(STORES.dailyWorkRecords),seen=new Set<string>()
+      const next=records.map(r=>{
+        const worker=workers.find(w=>w.id===r.dailyWorkerId),key=r.dailyWorkerId+'|'+r.workDate,old=existing.find(o=>o.dailyWorkerId===r.dailyWorkerId&&o.workDate===r.workDate)
+        if(!worker||!validDate(r.workDate)||r.workDate<worker.startDate||worker.endDate&&r.workDate>worker.endDate||seen.has(key))throw new Error('일용직·근무기간·중복 근무일을 확인하세요.');seen.add(key)
+        if(old?.confirmedAt)throw new Error('확정된 일용직 근무·수당은 수정할 수 없습니다.');if(company.dailyClosed?.[r.workDate.slice(0,7)])throw new Error('마감된 일용직 귀속월은 수정할 수 없습니다.')
+        if(old&&old.id!==r.id||existing.some(o=>o.id===r.id&&(o.dailyWorkerId!==r.dailyWorkerId||o.workDate!==r.workDate)))throw new Error('일용직 근무기록 식별자 충돌입니다.')
+        return {...r,...calculateDailyWorkRecord(worker,r.workDate,r.hours,r.note,r,items),id:old?.id??r.id,confirmedAt:undefined,confirmedBy:undefined}
+      })
+      next.forEach(r=>tx.objectStore(STORES.dailyWorkRecords).put(r))
+      tx.objectStore(STORES.auditLogs).put({id:'AUD-'+crypto.randomUUID(),occurredAt:new Date().toISOString(),actor:'HR_ADMIN',action:'UPDATE_DAILY_WORK_RECORDS',entityType:'DAILY_WORK_RECORD',entityId:next.map(r=>r.id).join(','),detail:JSON.stringify({before:existing.filter(r=>next.some(n=>n.id===r.id)),after:next})})
+      await done
+    }catch(e){try{tx.abort()}catch{}await done.catch(()=>{});throw e}
   }
   async upsertDailyWorkRecord(record:DailyWorkRecord): Promise<DailyWorkRecord> { await this.saveDailyWorkRecordsBatch([record]); return record }
   async deleteDailyWorkRecord(recordId:string): Promise<void> {

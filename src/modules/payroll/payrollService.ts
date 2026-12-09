@@ -127,19 +127,19 @@ export class PayrollService {
   }
   deleteDailyWorker(id:string) { return this.repository.deleteDailyWorker(id) }
   async saveDailyWorkRecords(rows:DailyWorkRecord[]) {
-    const workers=await this.repository.listDailyWorkers();const seen=new Set<string>()
+    const workers=await this.repository.listDailyWorkers(),items=await this.itemMasters();const seen=new Set<string>()
     const records=rows.map(row=>{
       const worker=workers.find(v=>v.id===row.dailyWorkerId)
       if(!worker)throw new Error('일용직 정보를 찾을 수 없습니다.')
       if(!/^\d{4}-\d{2}-\d{2}$/.test(row.workDate)||!Number.isFinite(Date.parse(row.workDate))||new Date(row.workDate).toISOString().slice(0,10)!==row.workDate)throw new Error('근무일을 확인하세요.')
       if(row.workDate<worker.startDate||(worker.endDate&&row.workDate>worker.endDate))throw new Error('근무일이 일용직 근무기간 밖에 있습니다.')
       if(!Number.isFinite(row.hours)||row.hours<=0||row.hours>24)throw new Error('근무시간은 0시간 초과 24시간 이하여야 합니다.')
-      const calculated=calculateDailyWorkRecord(worker,row.workDate,row.hours,row.note,row)
+      const calculated=calculateDailyWorkRecord(worker,row.workDate,row.hours,row.note,row,items)
       if(seen.has(calculated.id))throw new Error('중복된 일용 근무일입니다.');seen.add(calculated.id)
       return {...row,...calculated}
     })
     await this.repository.saveDailyWorkRecordsBatch(records)
-    return records
+    return (await this.repository.listDailyWorkRecords()).filter(r=>records.some(n=>n.id===r.id))
   }
   async saveDailyWorkRecord(row:DailyWorkRecord) {return (await this.saveDailyWorkRecords([row]))[0]}
   deleteDailyWorkRecord(id:string) { return this.repository.deleteDailyWorkRecord(id) }

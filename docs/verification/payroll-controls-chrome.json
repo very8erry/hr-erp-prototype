@@ -1,0 +1,91 @@
+{
+  "browser": "158.0.8127.108",
+  "engine": "Google Chrome / native IndexedDB / isolated context",
+  "results": [
+    {
+      "name": "native registration contract attendance and missing qualification block",
+      "status": "PASS",
+      "detail": {
+        "id": "EMPLOY-4cedd1cf-1bde-4b13-be7b-e3175007d283",
+        "runId": "PAYRUN-2026-11",
+        "org": "ORG-320",
+        "blocked": true,
+        "errors": [
+          "국민연금: 자격 미확인",
+          "건강보험: 자격 미확인",
+          "고용보험: 자격 미확인",
+          "산재보험: 자격 미확인"
+        ]
+      }
+    },
+    {
+      "name": "insurance qualification edited through real employee UI",
+      "status": "PASS",
+      "detail": {
+        "fourQualifications": "ELIGIBLE",
+        "runStatus": "DRAFT"
+      }
+    },
+    {
+      "name": "native recalculation and rendered payslip agree",
+      "status": "PASS",
+      "detail": {
+        "gross": 3229665,
+        "employment": 27000,
+        "total": 394000,
+        "net": 2835665
+      }
+    },
+    {
+      "name": "native daily insured amount and unknown confirmation control",
+      "status": "PASS",
+      "detail": {
+        "row": {
+          "id": "DWR-DW-58c6141a-3e81-4ffd-b96e-c6555503efd9-2026-11-09",
+          "dailyWorkerId": "DW-58c6141a-3e81-4ffd-b96e-c6555503efd9",
+          "occupationCodeSnapshot": "029",
+          "workDate": "2026-11-09",
+          "hours": 8,
+          "overtimeAllowance": 0,
+          "nightAllowance": 0,
+          "holidayAllowance": 0,
+          "otherAllowance": 0,
+          "grossPay": 200000,
+          "nonTaxablePay": 0,
+          "incomeTax": 1350,
+          "localIncomeTax": 130,
+          "employmentInsurance": 1800,
+          "insuranceErrors": [],
+          "insuranceRate": 0.009,
+          "insuranceRemuneration": 200000,
+          "totalDeductions": 3280,
+          "insuranceQualificationSnapshot": {
+            "status": "ELIGIBLE",
+            "from": "2026-11-01",
+            "to": null,
+            "reason": "가상 시험 자격 확인"
+          },
+          "netPay": 196720,
+          "note": "Chrome",
+          "confirmedAt": "2026-12-09T00:10:44.653Z",
+          "confirmedBy": "HR_ADMIN"
+        },
+        "blocked": true
+      }
+    },
+    {
+      "name": "native confirm close paid, refresh, backup restore and immutability",
+      "status": "PASS",
+      "detail": {
+        "status": "PAID",
+        "lockedSnapshotEqual": true
+      }
+    },
+    {
+      "name": "no browser runtime errors",
+      "status": "PASS",
+      "detail": []
+    }
+  ],
+  "errors": []
+}

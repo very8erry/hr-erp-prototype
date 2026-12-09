@@ -2,8 +2,8 @@ import type {DailyWorker,DailyWorkRecord} from '../../domain/types'
 import {clockHours} from '../attendance/timeRules'
 import {calculateDailyWorkRecord} from './dailyWorkerRules'
 export const dailyAllowanceLabels={overtimeAllowance:'연장수당',nightAllowance:'야간수당',holidayAllowance:'휴일수당',otherAllowance:'기타수당'} as const
-export const dailyHeaders=['번호','성명','근무일','출근','퇴근','익일퇴근','휴게시작','휴게분','실근로시간',...Object.values(dailyAllowanceLabels),'총지급','소득세','지방소득세','고용보험','실지급','메모']
-export function dailyValues(worker:DailyWorker,r:DailyWorkRecord){return [worker.workerNumber,worker.workerNameSnapshot,r.workDate,r.startTime??'',r.endTime??'',r.endNextDay?1:0,r.breakStart??'',r.breakMinutes??'',r.hours,...Object.keys(dailyAllowanceLabels).map(k=>r[k as keyof typeof dailyAllowanceLabels]??0),r.grossPay,r.incomeTax,r.localIncomeTax,r.employmentInsurance,r.netPay,r.note]}
+export const dailyHeaders=['번호','성명','근무일','출근','퇴근','익일퇴근','휴게시작','휴게분','실근로시간',...Object.values(dailyAllowanceLabels),'총지급','소득세','지방소득세','고용보험','총공제','보험자격 검증','실지급','메모']
+export function dailyValues(worker:DailyWorker,r:DailyWorkRecord){return [worker.workerNumber,worker.workerNameSnapshot,r.workDate,r.startTime??'',r.endTime??'',r.endNextDay?1:0,r.breakStart??'',r.breakMinutes??'',r.hours,...Object.keys(dailyAllowanceLabels).map(k=>r[k as keyof typeof dailyAllowanceLabels]??0),r.grossPay,r.incomeTax,r.localIncomeTax,r.employmentInsurance,r.totalDeductions??r.incomeTax+r.localIncomeTax+r.employmentInsurance,r.insuranceErrors?.join(' / ')??'기존 기록',r.netPay,r.note]}
 export function parseDailyRows(data:Record<string,unknown>[],worker:DailyWorker,existing:DailyWorkRecord[]):DailyWorkRecord[]{
   if(!data.length)throw new Error('일용 근무기록이 없습니다.')
   const seen=new Set<string>()

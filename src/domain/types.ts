@@ -167,6 +167,10 @@ export interface TaxProfile {
 }
 
 export interface SocialInsuranceProfile {
+  qualificationHistory?:Partial<Record<import('../modules/payroll/insuranceQualification').InsuranceKind,import('../modules/payroll/insuranceQualification').InsuranceQualification[]>>
+
+  qualifications?:import('../modules/payroll/insuranceQualification').InsuranceQualifications
+
   longTermCareReduction?:boolean
   healthDependentRegistered?:boolean
   basicLivelihoodReduction?:boolean
@@ -375,6 +379,10 @@ export interface AnnualLeaveLedger {
 }
 
 export interface DailyWorker {
+  employmentInsuranceQualificationHistory?:import('../modules/payroll/insuranceQualification').InsuranceQualification[]
+
+  employmentInsuranceQualification?:import('../modules/payroll/insuranceQualification').InsuranceQualification
+
   occupationCode?:string
   occupationCodeManual?:boolean
   id: string
@@ -392,6 +400,8 @@ export interface DailyWorker {
 }
 
 export interface DailyWorkerInput {
+  employmentInsuranceQualification?:import('../modules/payroll/insuranceQualification').InsuranceQualification
+
   id?: string
   personId?: string
   workerNumber?: string
@@ -409,6 +419,12 @@ export interface DailyWorkerInput {
 }
 
 export interface DailyWorkRecord {
+  insuranceQualificationSnapshot?:import('../modules/payroll/insuranceQualification').InsuranceQualification
+  insuranceErrors?:string[]
+  insuranceRate?:number
+  insuranceRemuneration?:number
+  totalDeductions?:number
+
   occupationCodeSnapshot?:string
   manualEdited?:boolean
   source?:string
@@ -695,6 +711,10 @@ export interface PayrollRun {
 
 /** Payroll Run 시점의 입력 Snapshot. 마감 후 원본 HR Master 변경에 영향을 받지 않는다. */
 export interface PayrollEntry {
+  premiumSourceSignature?:string
+
+  insuranceQualificationSnapshot?:import('../modules/payroll/insuranceQualification').QualificationSnapshot
+
   attendanceBasisSnapshot?:import("../modules/attendance/attendanceBasis").AttendanceBasis
 
   settlementInput?:import("../modules/payroll/settlementRules").SettlementInput
@@ -830,6 +850,9 @@ export interface PayrollRunSummary {
 
 export type AttendanceActivity='WORK'|'ANNUAL_LEAVE'|'OFF'|'SICK'|'ABSENT'|'MATERNITY'|'TRAINING'|'PRENATAL'|'FAMILY_CARE'|'PARENTAL'|'SPOUSE_BIRTH'|'FERTILITY'
 export interface AttendanceDailyRecord {
+  dayKind?:import('../modules/attendance/premiumTime').WorkDayKind
+  regularAdditionalHours?:number
+  premiumReview?:string[]
   scheduledHours?:number
 
   confirmedAt?:string
