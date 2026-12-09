@@ -279,8 +279,9 @@ export function createSeedBundle(): SeedBundle {
 
     socialInsuranceProfiles.push({
       id:`SI-${pad(i,5)}-001`, employmentId,
-      nationalPensionEligible:status !== 'TERMINATED', healthInsuranceEligible:status !== 'TERMINATED',
-      employmentInsuranceEligible:status !== 'TERMINATED', industrialAccidentInsuranceEligible:status !== 'TERMINATED',
+      qualifications:Object.fromEntries(['nationalPension','healthInsurance','employmentInsurance','industrialAccidentInsurance'].map(kind=>[kind,{status:'ELIGIBLE',from:hireDate,to:terminationDate,acquiredOn:hireDate,acquisitionMonthPayment:hireDate.endsWith('-01')?'CHARGE':'NEXT_MONTH',reason:'신규 생성 실습용 근로자 가입 대상 설정',payment:'NORMAL'}])),
+      nationalPensionEligible:true, healthInsuranceEligible:true,
+      employmentInsuranceEligible:true, industrialAccidentInsuranceEligible:true,
       effectiveStartDate:hireDate, effectiveEndDate:terminationDate,
     })
 
@@ -417,7 +418,7 @@ export function createSeedBundle(): SeedBundle {
     const name=`${pick(surnames)}${pick(firstNames)}`
     persons.push({id:personId,fullName:name,englishName:`Daily Worker ${i}`,hanjaName:'',birthDate:isoDate(rand,1970,2004),gender:rand()>.5?'F':'M',domesticForeignType:'DOMESTIC',nationality:'대한민국',reportingNationality:'대한민국',syntheticIdentifier:`SYN-DW-${pad(i,5)}`,profileImageUrl:null,mobile:`010-7777-${pad(i,4)}`,phone:'',email:`daily${i}@example.invalid`,emergencyContactName:'',emergencyContactPhone:'',emergencyContactRelation:''})
     const org=pick(teamOrgs); const workerId=`DW-${pad(i,4)}`
-    dailyWorkers.push({id:workerId,personId,workerNumber:`D${pad(i,4)}`,workerNameSnapshot:name,organizationId:org.id,job:pick(['IT 이벤트 등록지원','IT 이벤트 운영보조','IT 행사 데이터정리','개발자 행사 안내','IT 이벤트 사무보조']),status:i%9===0?'ENDED':'ACTIVE',startDate:'2025-01-01',endDate:i%9===0?'2026-08-31':null,dailyRate:100000+(i%5)*10000,bankName:pick(banks),accountNumberMasked:`DW-****-${pad(i,5)}`})
+    dailyWorkers.push({employmentInsuranceQualification:{status:'ELIGIBLE',from:'2025-01-01',to:i%9===0?'2026-08-31':null,reason:'신규 생성 실습용 일용근로자 가입 대상 설정',payment:'NORMAL'},id:workerId,personId,workerNumber:`D${pad(i,4)}`,workerNameSnapshot:name,organizationId:org.id,job:pick(['IT 이벤트 등록지원','IT 이벤트 운영보조','IT 행사 데이터정리','개발자 행사 안내','IT 이벤트 사무보조']),status:i%9===0?'ENDED':'ACTIVE',startDate:'2025-01-01',endDate:i%9===0?'2026-08-31':null,dailyRate:100000+(i%5)*10000,bankName:pick(banks),accountNumberMasked:`DW-****-${pad(i,5)}`})
     for (let m=7;m<=9;m+=1) {
       for (let d=1;d<=6+(i%5);d+=1) {
         const workDate=`2026-${pad(m,2)}-${pad(1+((d*3+i)%25),2)}`

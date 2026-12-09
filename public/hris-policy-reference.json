@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-01.1",
+  "version": "2026-12-08.1",
   "scope": "공지 첨부를 기반으로 한 HR 실습 기준. 기존 문서는 검토안이며 법정 신고·승인 완료로 바꾸지 않음.",
   "sources": [
     {
@@ -20,7 +20,7 @@
     },
     {
       "file": "src/fixtures/seed.ts",
-      "sha256": "6b86bc701be9eba4638cedcce0ee61ef662df01291d2740a0da36dd052371e94"
+      "sha256": "a050109e70a7c9733ddf89c63db1f788ba139b152f9b337a7b5535d966ac6826"
     },
     {
       "file": "src/infrastructure/db/operationsUpgrade.ts",
@@ -28,7 +28,7 @@
     },
     {
       "file": "src/modules/payroll/payrollRules.ts",
-      "sha256": "1cfb759adc15b25f9211f398ee7eac131d273c518f2415ec7ba5cde01df5184e"
+      "sha256": "e32e1fed063737f1ee63b24cff9a09c5f407d484d763f1fe5736b0f82112b178"
     },
     {
       "file": "src/modules/payroll/policyRegistry.ts",
@@ -36,15 +36,15 @@
     },
     {
       "file": "src/modules/payroll/payrollParameters.ts",
-      "sha256": "7684e9e69b83de9d40c4d1d4a411b5ecd94e424bd76b6911e7f833acd77e25f0"
+      "sha256": "ab682f7d1d956d693e08e374e7e910de82183b50f02de69ef73c7ac76b814942"
     },
     {
       "file": "src/modules/attendance/workContract.ts",
-      "sha256": "7eb52d9c18c90af7d78df377a99dc0f42552758b465af7b2bfc82b4d299f2db1"
+      "sha256": "543e57fef535617e6ae01c13ef22aac22b672c80873e9b4a9f7ede3a24269900"
     },
     {
       "file": "src/modules/attendance/attendanceBasis.ts",
-      "sha256": "c91d3a10b871ccaae5e17a83b9ded0dbcd7239d4d3b5f140902d8363c98e6e4a"
+      "sha256": "9f15032c82687c43130364298ff252e5c201a8d81bd4cbf6887fd17b30f42e86"
     },
     {
       "file": "src/modules/payroll/workTimeRules.ts",
@@ -52,7 +52,7 @@
     },
     {
       "file": "src/modules/payroll/wageStatement.ts",
-      "sha256": "dca2594f3fb735108be23f60d66702ea0539b8e515c1fad2df6c62e4ec2647c7"
+      "sha256": "dae7460835ae1057c6f3fa039951cdefd024bf776c074ca60847405e8b1ca7df"
     },
     {
       "file": "src/modules/attendance/timeBreakdown.ts",
@@ -61,12 +61,26 @@
     {
       "file": "src/modules/payroll/wageStatementAudit.ts",
       "sha256": "3ab07db965eee36b9d6f717cfa43a99b8eda0ba040379be3887a6065d19cbe60"
+    },
+    {
+      "file": "src/modules/payroll/insuranceQualification.ts",
+      "sha256": "cc88c092fdad637d3bec968d3e033772eb1c5c3e5bc1deb382c0069848570adb"
+    },
+    {
+      "file": "src/modules/attendance/premiumTime.ts",
+      "sha256": "b0a3e65152a41b2728ee513e069a8b18f39ae4f1d1e91d5e67ebc23a8ebd4783"
+    },
+    {
+      "file": "src/modules/payroll/dailyWorkerRules.ts",
+      "sha256": "ff5bee7f7139e62648465c0729948d884aa006e052b70ecbb0d27424a15cb4b3"
     }
   ],
   "workflow": [
     "공지·취업규칙 확인",
     "인사등록 및 계약 근로시간 검토",
     "일별 근태와 휴가·단축 사유 기록",
+    "일·주간 실근로 및 휴무·휴일 구분",
+    "보험별 자격·유효기간·예외 확인",
     "근태 합산 및 급여 수당 반영",
     "검증·확정·마감·지급"
   ],

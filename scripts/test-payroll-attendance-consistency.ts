@@ -2,17 +2,22 @@ import 'fake-indexeddb/auto'
 import assert from 'node:assert/strict'
 import {IndexedDbHrRepository} from '../src/infrastructure/db/indexedDb'
 import {DB_NAME} from '../src/infrastructure/db/config'
+import {qualifyFixture,attendanceFixture} from './helpers/payroll-qualification-fixture'
 import {PayrollService} from '../src/modules/payroll/payrollService'
 const repo=new IndexedDbHrRepository();await repo.initialize();const svc=new PayrollService(repo)
 const run=await svc.createRun({period:'2026-11',payDate:'2026-11-25',note:'consistency regression'})
 const entry=(await svc.entries(run.id))[0]
-const template=(await svc.attendance())[0]
-await svc.saveAttendanceBatch([{...template,id:'CONSISTENCY-ATT',employmentId:entry.employmentId,period:run.period,overtimeHours:2,nightHours:0,holidayHours:0,confirmedAt:undefined,confirmedBy:undefined}],[],'regression setup')
+for(const other of await svc.entries(run.id))if(other.id!==entry.id)await svc.deleteEntry(run.id,other.employmentId)
+await qualifyFixture(repo,entry.employmentId)
+await attendanceFixture(repo,entry.employmentId,run.period,'2026-11-14')
+const saturday=(await repo.listAttendanceDailyRecords()).find(r=>r.employmentId===entry.employmentId&&r.workDate==='2026-11-14')!
+await svc.saveAttendanceBatch([],[{...saturday,startTime:'09:00',endTime:'11:00',endNextDay:false,breakStart:'10:00',breakMinutes:0}],'2시간 실근로')
 await svc.syncAttendance(run.id)
 await svc.calculate(run.id)
 const before=(await svc.results(run.id)).find(r=>r.employmentId===entry.employmentId)!
 const attendance=(await svc.attendance()).find(a=>a.employmentId===entry.employmentId&&a.period===run.period)!
-await svc.saveAttendanceBatch([{...attendance,overtimeHours:10}],[],'2 to 10 hours')
+const twoHours=(await repo.listAttendanceDailyRecords()).find(r=>r.id===saturday.id)!
+await svc.saveAttendanceBatch([],[{...twoHours,endTime:'20:00',breakStart:'12:00',breakMinutes:60}],'2 to 10 hours')
 await svc.validate(run.id)
 const updated=(await svc.entries(run.id)).find(e=>e.id===entry.id)!
 assert.equal(updated.calculationInputs?.overtimeHours,10,'validation must consume latest hours before recording latest revision')
@@ -31,7 +36,7 @@ await assert.rejects(svc.calculate(run.id))
 assert.deepEqual(await svc.results(run.id),snapshot)
 console.log('PASS latest attendance consumed atomically during validation; confirmed results protected')
 const manualRun=await svc.createRun({period:'2026-12',payDate:'2026-12-25',note:'manual/source safety'})
-const manual=(await svc.entries(manualRun.id))[0]
+const manual=(await svc.entries(manualRun.id)).find(e=>e.employmentId!==entry.employmentId)!
 await svc.saveEntry({...manual,calculationInputs:null,overtimePay:123456})
 await svc.calculate(manualRun.id)
 assert.equal((await svc.entries(manualRun.id)).find(e=>e.id===manual.id)!.overtimePay,123456)

@@ -1,0 +1,25 @@
+{
+  "baseline": "ba1d38e",
+  "A": {
+    "employment": 26990,
+    "total": 373290,
+    "net": 2626710
+  },
+  "G": {
+    "saturdayOvertime": 0,
+    "saturdayHoliday": 10
+  },
+  "H": {
+    "contractHours": 6,
+    "actual": 8,
+    "overtime": 0
+  },
+  "I": {
+    "profile": null,
+    "runStatus": "CONFIRMED"
+  },
+  "J": {
+    "employment": 0,
+    "net": 198520
+  }
+}

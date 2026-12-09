@@ -224,6 +224,40 @@
           },
           "review": "코드·시험 대조",
           "remaining": "미승인 규정·개별 계약 차이는 자동 변경하지 않음"
+        },
+        {
+          "id": "F-ATT-AUDIT-G",
+          "name": "휴무일·휴일 및 주간 연장 구분",
+          "input": "유효 계약·휴일 규정과 경계 주 실근로를 참조하며 일·주 연장 중복을 제거한다. 40시간 미만 휴무일 추가근로 기본분을 P123으로 보존한다.",
+          "rule": "유효 계약·휴일 규정과 경계 주 실근로를 참조하며 일·주 연장 중복을 제거한다. 40시간 미만 휴무일 추가근로 기본분을 P123으로 보존한다.",
+          "output": "40+10 무급휴무 225,000원, 약정휴일 240,000원. 자료 누락·잠긴 인접월 변경은 통제한다.",
+          "status": "근거 확인",
+          "test": "scripts/test-payroll-premium-controls.ts",
+          "source": "src/modules/attendance/premiumTime.ts",
+          "evidence": {
+            "path": "scripts/test-payroll-premium-controls.ts",
+            "scope": "G 검증",
+            "function": "derivePremiumTime"
+          },
+          "review": "코드·시험 일치",
+          "remaining": "기관 실제 신고 및 담당자의 자격·약정 판단은 자동화하지 않는다."
+        },
+        {
+          "id": "F-ATT-AUDIT-H",
+          "name": "단시간·임신·육아 단축 구분",
+          "input": "법령상 단시간의 계약 초과를 가산하고 동의·주12시간·임신기 금지·동종근로자 비교를 검증한다.",
+          "rule": "법령상 단시간의 계약 초과를 가산하고 동의·주12시간·임신기 금지·동종근로자 비교를 검증한다.",
+          "output": "6시간 계약의 실제 6/8/9시간 수당은 0/45,000/67,500원. 계약 변경 시 저장 수당시간과 미확정 급여를 재검토한다.",
+          "status": "근거 확인",
+          "test": "scripts/test-payroll-control-edges.ts",
+          "source": "src/infrastructure/db/contractRepository.ts",
+          "evidence": {
+            "path": "scripts/test-payroll-control-edges.ts",
+            "scope": "H 검증",
+            "function": "saveWorkContract"
+          },
+          "review": "코드·시험 일치",
+          "remaining": "기관 실제 신고 및 담당자의 자격·약정 판단은 자동화하지 않는다."
         }
       ]
     },
@@ -465,6 +499,40 @@
           },
           "review": "코드·시험 대조",
           "remaining": "미승인 규정·개별 계약 차이는 자동 변경하지 않음"
+        },
+        {
+          "id": "F-PAY-AUDIT-A",
+          "name": "보험료 십진 정밀도",
+          "input": "설정 산출식을 유리수로 계산한 후 보험별 기존 절사 단계를 적용한다.",
+          "rule": "설정 산출식을 유리수로 계산한 후 보험별 기존 절사 단계를 적용한다.",
+          "output": "300만원 고용보험 27,000원, 총공제 373,300원, 실지급 2,626,700원.",
+          "status": "근거 확인",
+          "test": "scripts/test-payroll-a-ghij.ts",
+          "source": "src/modules/payroll/payrollRules.ts",
+          "evidence": {
+            "path": "scripts/test-payroll-a-ghij.ts",
+            "scope": "A 검증",
+            "function": "calculatePayrollEntry"
+          },
+          "review": "코드·시험 일치",
+          "remaining": "기관 실제 신고 및 담당자의 자격·약정 판단은 자동화하지 않는다."
+        },
+        {
+          "id": "F-PAY-AUDIT-I",
+          "name": "보험자격 확인과 확정 통제",
+          "input": "보험별 가입 대상·제외·미확인 및 승인 예외·기간·취득월을 저장한다. 과거 참조를 보존하고 미확정 결과만 무효화한다.",
+          "rule": "보험별 가입 대상·제외·미확인 및 승인 예외·기간·취득월을 저장한다. 과거 참조를 보존하고 미확정 결과만 무효화한다.",
+          "output": "미확인 가계산은 가능하나 확정은 차단. 사유 확인 제외는 0원 확정 가능. 저장 실패·경합 시 원자성 유지.",
+          "status": "근거 확인",
+          "test": "scripts/test-payroll-qualification-flow.ts",
+          "source": "src/modules/payroll/insuranceQualification.ts",
+          "evidence": {
+            "path": "scripts/test-payroll-qualification-flow.ts",
+            "scope": "I 검증",
+            "function": "resolveInsurance"
+          },
+          "review": "코드·시험 일치",
+          "remaining": "기관 실제 신고 및 담당자의 자격·약정 판단은 자동화하지 않는다."
         }
       ]
     },
@@ -635,6 +703,23 @@
           "previousStatus": "코드 확인",
           "review": "코드·시험 일치",
           "remaining": "로컬 양식 생성·검증 근거를 확인했습니다. 실제 기관의 접수 성공은 외부 검증 대상입니다."
+        },
+        {
+          "id": "F-DAY-AUDIT-J",
+          "name": "일용 고용보험 공제",
+          "input": "소득세의 15만원 소득공제를 보험 보수에서 빼지 않고 귀속월 승인 요율과 날짜별 자격을 적용한다.",
+          "rule": "소득세의 15만원 소득공제를 보험 보수에서 빼지 않고 귀속월 승인 요율과 날짜별 자격을 적용한다.",
+          "output": "20만원 가입 대상 고용보험 1,800원·공제 3,280원·실지급 196,720원; 제외 실지급 198,520원.",
+          "status": "근거 확인",
+          "test": "scripts/test-payroll-qualification-flow.ts",
+          "source": "src/modules/payroll/dailyWorkerRules.ts",
+          "evidence": {
+            "path": "scripts/test-payroll-qualification-flow.ts",
+            "scope": "J 검증",
+            "function": "calculateDailyWorkRecord"
+          },
+          "review": "코드·시험 일치",
+          "remaining": "기관 실제 신고 및 담당자의 자격·약정 판단은 자동화하지 않는다."
         }
       ]
     },
@@ -3961,6 +4046,86 @@
       "spec": "F-PAY-08",
       "flow": "UF-PAY",
       "wire": "WF-PAY"
+    },
+    {
+      "id": "REQ-AUDIT-A",
+      "group": "PAY",
+      "title": "보험료 십진 정밀도",
+      "detail": "설정 산출식을 유리수로 계산한 후 보험별 기존 절사 단계를 적용한다.",
+      "accept": "300만원 고용보험 27,000원, 총공제 373,300원, 실지급 2,626,700원.",
+      "priority": "P1",
+      "kind": "기능",
+      "status": "구현·검증 기록 참조",
+      "source": "2026-12-08 사용자 첨부 요청",
+      "owner": "사용자 / HR 관리자",
+      "version": "3.1",
+      "spec": "F-PAY-AUDIT-A",
+      "flow": "UF-PAY",
+      "wire": "WF-PAY"
+    },
+    {
+      "id": "REQ-AUDIT-G",
+      "group": "ATT",
+      "title": "휴무일·휴일 및 주간 연장 구분",
+      "detail": "유효 계약·휴일 규정과 경계 주 실근로를 참조하며 일·주 연장 중복을 제거한다. 40시간 미만 휴무일 추가근로 기본분을 P123으로 보존한다.",
+      "accept": "40+10 무급휴무 225,000원, 약정휴일 240,000원. 자료 누락·잠긴 인접월 변경은 통제한다.",
+      "priority": "P1",
+      "kind": "기능",
+      "status": "구현·검증 기록 참조",
+      "source": "2026-12-08 사용자 첨부 요청",
+      "owner": "사용자 / HR 관리자",
+      "version": "3.1",
+      "spec": "F-ATT-AUDIT-G",
+      "flow": "UF-ATT",
+      "wire": "WF-ATT"
+    },
+    {
+      "id": "REQ-AUDIT-H",
+      "group": "ATT",
+      "title": "단시간·임신·육아 단축 구분",
+      "detail": "법령상 단시간의 계약 초과를 가산하고 동의·주12시간·임신기 금지·동종근로자 비교를 검증한다.",
+      "accept": "6시간 계약의 실제 6/8/9시간 수당은 0/45,000/67,500원. 계약 변경 시 저장 수당시간과 미확정 급여를 재검토한다.",
+      "priority": "P1",
+      "kind": "기능",
+      "status": "구현·검증 기록 참조",
+      "source": "2026-12-08 사용자 첨부 요청",
+      "owner": "사용자 / HR 관리자",
+      "version": "3.1",
+      "spec": "F-ATT-AUDIT-H",
+      "flow": "UF-ATT",
+      "wire": "WF-ATT"
+    },
+    {
+      "id": "REQ-AUDIT-I",
+      "group": "PAY",
+      "title": "보험자격 확인과 확정 통제",
+      "detail": "보험별 가입 대상·제외·미확인 및 승인 예외·기간·취득월을 저장한다. 과거 참조를 보존하고 미확정 결과만 무효화한다.",
+      "accept": "미확인 가계산은 가능하나 확정은 차단. 사유 확인 제외는 0원 확정 가능. 저장 실패·경합 시 원자성 유지.",
+      "priority": "P1",
+      "kind": "기능",
+      "status": "구현·검증 기록 참조",
+      "source": "2026-12-08 사용자 첨부 요청",
+      "owner": "사용자 / HR 관리자",
+      "version": "3.1",
+      "spec": "F-PAY-AUDIT-I",
+      "flow": "UF-PAY",
+      "wire": "WF-PAY"
+    },
+    {
+      "id": "REQ-AUDIT-J",
+      "group": "DAY",
+      "title": "일용 고용보험 공제",
+      "detail": "소득세의 15만원 소득공제를 보험 보수에서 빼지 않고 귀속월 승인 요율과 날짜별 자격을 적용한다.",
+      "accept": "20만원 가입 대상 고용보험 1,800원·공제 3,280원·실지급 196,720원; 제외 실지급 198,520원.",
+      "priority": "P1",
+      "kind": "기능",
+      "status": "구현·검증 기록 참조",
+      "source": "2026-12-08 사용자 첨부 요청",
+      "owner": "사용자 / HR 관리자",
+      "version": "3.1",
+      "spec": "F-DAY-AUDIT-J",
+      "flow": "UF-DAY",
+      "wire": "WF-DAY"
     }
   ],
   "pairs": {
@@ -4289,8 +4454,8 @@
       "organizationId"
     ]
   ],
-  "sha": "3fc7b8ce91cb2fe2b11716e11fa86b631a8984dc",
-  "date": "2026-12-01",
+  "sha": "ba1d38e3b46e226da776b0ea26018332d8476d6d",
+  "date": "2026-12-08",
   "site": "https://very8erry.github.io/hr-erp-prototype/",
   "reviewSha": "962bfe20cfd162cd8fb52aa471fc6419b3a325bf",
   "referenceImages": [
@@ -4463,12 +4628,16 @@
       "sha256": "234ab5d9f9b05b915fcae021e420c6902cc080ada6916d5f98a47ccdef99f9f5"
     },
     {
+      "file": "src/domain/decimal.ts",
+      "sha256": "7ee8b43ebe4e24198a2602dd31e8590cb896c5b7bc1e169e3087552f485aa7e1"
+    },
+    {
       "file": "src/domain/masterEdit.ts",
-      "sha256": "5932c391bc6cca84f4c58930568e4dbed42287c07ef012a8d37edf16ebec5d0b"
+      "sha256": "19e3b9d6f2f80d578fcc9362cd7181df86b9bd2f5fc026a37b594bb12c7965ee"
     },
     {
       "file": "src/domain/types.ts",
-      "sha256": "3e557c7dbcae79bfafaecb8a24c47cc9ed3242a7d1720d8c66b92796a739a990"
+      "sha256": "428dc05b6efa79a7494fc7bdb6f62ddce12e96fa2043fb7eb37e88474f107c17"
     },
     {
       "file": "src/fixtures/scenarios.ts",
@@ -4476,7 +4645,7 @@
     },
     {
       "file": "src/fixtures/seed.ts",
-      "sha256": "6b86bc701be9eba4638cedcce0ee61ef662df01291d2740a0da36dd052371e94"
+      "sha256": "a050109e70a7c9733ddf89c63db1f788ba139b152f9b337a7b5535d966ac6826"
     },
     {
       "file": "src/fixtures/staffNotices.json",
@@ -4492,7 +4661,7 @@
     },
     {
       "file": "src/infrastructure/db/contractRepository.ts",
-      "sha256": "43319fa615f5e4e1c4a9516ca10f7a8fd5c3a1dbbc5f3a662aceb23f04897fc6"
+      "sha256": "bf0d19a003698d1c04002db61745a1e6582d0b87fdfea204b8175509bbdcbddd"
     },
     {
       "file": "src/infrastructure/db/idbUtils.ts",
@@ -4500,7 +4669,11 @@
     },
     {
       "file": "src/infrastructure/db/indexedDb.ts",
-      "sha256": "27cb53da5f6859c2985496b69044e1e30c3d5e676606cc11db86f755edde3a2b"
+      "sha256": "604ab1a79203185d9b03766703e7cedc31e13a091bc3620819bcbf3acd4bea9d"
+    },
+    {
+      "file": "src/infrastructure/db/insuranceRepository.ts",
+      "sha256": "4944e51434f1cab6cbb61a5222ba422f0e4f678cf8e567d9962476181e58ba15"
     },
     {
       "file": "src/infrastructure/db/issueProgressSeed.ts",
@@ -4528,7 +4701,7 @@
     },
     {
       "file": "src/infrastructure/db/rebuildPolicyDemo.ts",
-      "sha256": "4b0163d391c02f4dd0db816e99b921423dea017cdc44b0cb61bc3ad40dd0daa0"
+      "sha256": "2322e11dd8eb3d626f34822c6c2ee116a6a2e118ab4aed4ef1ff43c22ff4eae3"
     },
     {
       "file": "src/infrastructure/db/scopedReset.ts",
@@ -4568,7 +4741,7 @@
     },
     {
       "file": "src/modules/attendance/attendanceBasis.ts",
-      "sha256": "c91d3a10b871ccaae5e17a83b9ded0dbcd7239d4d3b5f140902d8363c98e6e4a"
+      "sha256": "9f15032c82687c43130364298ff252e5c201a8d81bd4cbf6887fd17b30f42e86"
     },
     {
       "file": "src/modules/attendance/attendanceFiles.ts",
@@ -4599,6 +4772,10 @@
       "sha256": "49b9a4628441835478986bb206cc911e885edc46440c2c7008398df6f95bf6a9"
     },
     {
+      "file": "src/modules/attendance/premiumTime.ts",
+      "sha256": "b0a3e65152a41b2728ee513e069a8b18f39ae4f1d1e91d5e67ebc23a8ebd4783"
+    },
+    {
       "file": "src/modules/attendance/timeBreakdown.ts",
       "sha256": "6ebf24dde2d7050005076d7143841db468f2c2f509fc8d2cecd1229397faad5d"
     },
@@ -4612,7 +4789,7 @@
     },
     {
       "file": "src/modules/attendance/workContract.ts",
-      "sha256": "7eb52d9c18c90af7d78df377a99dc0f42552758b465af7b2bfc82b4d299f2db1"
+      "sha256": "543e57fef535617e6ae01c13ef22aac22b672c80873e9b4a9f7ede3a24269900"
     },
     {
       "file": "src/modules/core-hr/EmployeeDetail.tsx",
@@ -4627,12 +4804,16 @@
       "sha256": "97efb494f5d1c66809031a929a1a23420577b8a480c2e6508bac418e5324c4cd"
     },
     {
+      "file": "src/modules/core-hr/InsuranceQualificationFields.tsx",
+      "sha256": "1b1a3f4efcbf5c33de4855e42a0bb2be020e4c1f5989e046950a8816aa5b63b3"
+    },
+    {
       "file": "src/modules/core-hr/labels.ts",
       "sha256": "6387dd572e0a9c9ceda352344df58065b17c944590e4aa074ba20c3bed29e573"
     },
     {
       "file": "src/modules/core-hr/MasterEditor.tsx",
-      "sha256": "08f0829962a016e2ddad88582d1f81314ab5539fcac480dd0ee8ca66849087ee"
+      "sha256": "32e64ecdf0b013afefc450d1b0eca81a7254f07a633d059450fc58a410584a85"
     },
     {
       "file": "src/modules/core-hr/nameValidation.ts",
@@ -4644,7 +4825,7 @@
     },
     {
       "file": "src/modules/core-hr/WorkContractEditor.tsx",
-      "sha256": "a2bcfb2081cc735cdab382748909592beceae47af879cf95afc8b75d3604ddbd"
+      "sha256": "423167ef6195b0e052ce976ae7581a99d9dc5a5216bb69a4270951e19f69b510"
     },
     {
       "file": "src/modules/operations/CalendarPanel.tsx",
@@ -4740,7 +4921,7 @@
     },
     {
       "file": "src/modules/payroll/dailyFiles.ts",
-      "sha256": "4b4784242148e2a1885c28585359bfafa16da5dbc75ab6bc9edd20b3543970c4"
+      "sha256": "df10927a5aa1a70bc848f25f69950da8df4034e7f2afdbf0728e87c3f2c1bd76"
     },
     {
       "file": "src/modules/payroll/dailyWorkerFiles.ts",
@@ -4748,11 +4929,11 @@
     },
     {
       "file": "src/modules/payroll/DailyWorkerPage.tsx",
-      "sha256": "9d8069b7d5bdfef606cf4fc9738b524894636c80ba271d34c962ac4bb4502b41"
+      "sha256": "03564a330646a816865322a48c2909f4c0d21f38b50ea2700077f391c309045a"
     },
     {
       "file": "src/modules/payroll/dailyWorkerRules.ts",
-      "sha256": "2fc79d6c4c921f9246618ae6fe87bb520bcd7ec51795b4bc503a6bbbbb88a3f1"
+      "sha256": "ff5bee7f7139e62648465c0729948d884aa006e052b70ecbb0d27424a15cb4b3"
     },
     {
       "file": "src/modules/payroll/ediColumns.json",
@@ -4779,6 +4960,10 @@
       "sha256": "b6cc6385ebf30ff6014cddc6b526eef8f679ff6a0ed91eaae3215c8a464bc5b3"
     },
     {
+      "file": "src/modules/payroll/insuranceQualification.ts",
+      "sha256": "cc88c092fdad637d3bec968d3e033772eb1c5c3e5bc1deb382c0069848570adb"
+    },
+    {
       "file": "src/modules/payroll/insuranceRules.ts",
       "sha256": "f6afe351b6c5b5be728597d6768257bd064cd153833361b9df550c925513c31e"
     },
@@ -4788,11 +4973,11 @@
     },
     {
       "file": "src/modules/payroll/itemCalculation.ts",
-      "sha256": "d5fb752427f24538fb2a3b4e00258252d2df8b326d92d375b1523796192f7ebd"
+      "sha256": "84d4f268d3aa450a8e20418ed9cb9852c4727930801aa36ffbba3fe55ead7445"
     },
     {
       "file": "src/modules/payroll/itemDefaults.ts",
-      "sha256": "ac82ceef0010bf5f23dda279f963da66caf0fff786cc318180ae87fddab28a8f"
+      "sha256": "d513dcbd91433744b61f64d2c9b14993905b5b8f6ea9d22c3926b315c18d2eb2"
     },
     {
       "file": "src/modules/payroll/ManualLedger.tsx",
@@ -4824,7 +5009,7 @@
     },
     {
       "file": "src/modules/payroll/payrollColumns.ts",
-      "sha256": "8412dbfed8486f08a6663d9deb36146f683c88bf526836d5de5ff4acbd922260"
+      "sha256": "3077cdb7b68475d2a08fe82b860af7c2eacda03532379237f597c8f02392deda"
     },
     {
       "file": "src/modules/payroll/PayrollCorrectionPanel.tsx",
@@ -4844,7 +5029,7 @@
     },
     {
       "file": "src/modules/payroll/payrollParameters.ts",
-      "sha256": "7684e9e69b83de9d40c4d1d4a411b5ecd94e424bd76b6911e7f833acd77e25f0"
+      "sha256": "ab682f7d1d956d693e08e374e7e910de82183b50f02de69ef73c7ac76b814942"
     },
     {
       "file": "src/modules/payroll/payrollRepository.ts",
@@ -4852,11 +5037,11 @@
     },
     {
       "file": "src/modules/payroll/payrollRules.ts",
-      "sha256": "1cfb759adc15b25f9211f398ee7eac131d273c518f2415ec7ba5cde01df5184e"
+      "sha256": "e32e1fed063737f1ee63b24cff9a09c5f407d484d763f1fe5736b0f82112b178"
     },
     {
       "file": "src/modules/payroll/payrollService.ts",
-      "sha256": "230025e38a6a9c5253187c74ffa3df41465ab6f22c09dc51efc99c5bfbcd8c55"
+      "sha256": "13c0b8e5565c45244218486226e0cb8f297040785a9af14f539d03695af19065"
     },
     {
       "file": "src/modules/payroll/payrollSettingsFiles.ts",
@@ -4920,7 +5105,7 @@
     },
     {
       "file": "src/modules/payroll/wageStatement.ts",
-      "sha256": "dca2594f3fb735108be23f60d66702ea0539b8e515c1fad2df6c62e4ec2647c7"
+      "sha256": "dae7460835ae1057c6f3fa039951cdefd024bf776c074ca60847405e8b1ca7df"
     },
     {
       "file": "src/modules/payroll/WageStatementActions.tsx",
@@ -5042,5 +5227,6 @@
       "file": "src/rules/types.ts",
       "sha256": "d2a1d993f96f2da56c6a0fa3ebdd3685d218aa928208db2c339a1345dc92e2fb"
     }
-  ]
+  ],
+  "reviewBranch": "codex/payroll-controls-20261208"
 }

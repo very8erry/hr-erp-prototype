@@ -25,11 +25,19 @@ const maternityOctober=attendance.find(r=>r.employmentId===ids.maternity&&r.peri
 const counts=[(await svc.attendance()).length,daily.length,(await svc.dailyWorkRecords()).length]
 await svc.ensureDemoHistory();assert.deepEqual([(await svc.attendance()).length,(await svc.dailyAttendance()).length,(await svc.dailyWorkRecords()).length],counts)
 assert.deepEqual((await svc.attendance()).find(r=>r.employmentId===ids.maternity&&r.period==='2026-10'),maternityOctober);
+// Check generated states before changing settings: settings correctly invalidate unlocked results.
+for(const run of await svc.runs()){
+  const results=await svc.results(run.id),entries=await svc.entries(run.id)
+  assert.equal(results.length,entries.length,run.period);assert(entries.length>0,run.period)
+  if(run.status==='PAID'){assert(results.every(r=>!r.errors.length),run.period);await assert.rejects(()=>svc.calculate(run.id),/재계산/)}
+  else {assert.equal(run.status,'CALCULATED',run.period);assert(results.some(r=>r.errors.length),run.period);await assert.rejects(()=>svc.status(run.id,'CONFIRMED'))}
+}
 const company={...await svc.companyInfo(),telephone:'02-1234-5678'};await svc.saveCompanyInfo(company);assert.equal((await svc.companyInfo()).telephone,'02-1234-5678')
 const settings=await svc.settlements();settings[0]={...settings[0],visible:false,yearEnd:'2차분'};await svc.saveSettlements(settings);assert.deepEqual(await svc.settlements(),settings)
+for(const run of await svc.runs())if(!['CONFIRMED','CLOSED','PAID'].includes(run.status)){assert.equal(run.status,'DRAFT');assert.deepEqual(await svc.results(run.id),[])}
 const period='2026-09',records=await svc.dailyWorkRecords(),workers=await svc.dailyWorkers();await assert.rejects(()=>svc.closeDaily(period),/확정/)
 const rows=records.filter(r=>r.workDate.startsWith(period));await svc.confirmRecords('daily',rows.map(r=>r.id));await svc.closeDaily(period);await assert.rejects(()=>svc.saveDailyWorkRecord({...rows[0],workDate:'2026-09-30'}),/마감/)
-assert.equal(runs.find(r=>r.period==='2026-09')?.status,'PAID');await assert.rejects(()=>svc.calculate('PAYRUN-2026-09'),/재계산/);assert(runs.every(r=>r.status==='PAID'));const future=await svc.createRun({period:'2026-10',payDate:'2026-10-25',note:'close sequencing test'});await assert.rejects(()=>svc.status(future.id,'CLOSED'),/근태 마감/);await svc.closeAttendance(period);assert.equal(await svc.isAttendanceClosed(period),true);await assert.rejects(async()=>svc.saveAttendanceBatch([(await svc.attendance()).find(r=>r.period===period)!],[],'test'),/마감/)
+const future=await svc.createRun({period:'2026-10',payDate:'2026-10-25',note:'close sequencing test'});await assert.rejects(()=>svc.status(future.id,'CLOSED'),/근태 마감/);await svc.closeAttendance(period);assert.equal(await svc.isAttendanceClosed(period),true);await assert.rejects(async()=>svc.saveAttendanceBatch([(await svc.attendance()).find(r=>r.period===period)!],[],'test'),/마감/)
 const comparison=leaveComparison('2022-05-10','2026-10-04',null);assert.equal(comparison.hire,73);assert(comparison.reversed);assert.equal(leaveComparison('2026-01-01','2026-10-04',null).hire,9)
 assert.equal(leaveComparison('2022-05-10','2026-10-04','2023-05-09').hire,11);assert.equal(leaveComparison('2020-02-29','2021-02-28',null).hire,26)
 const template=await fs.readFile('public/work-report-template.xlsx'),data=await buildWorkReport(template,workers,records,period,company)

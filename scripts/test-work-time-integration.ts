@@ -7,6 +7,7 @@ import {registrationRules} from '../src/modules/core-hr/registrationPolicy'
 import {calculatePayrollEntry} from '../src/modules/payroll/payrollRules'
 import {payrollDetail} from '../src/modules/payroll/payrollColumns'
 import {attendanceView} from '../src/modules/attendance/attendanceView'
+import {qualifyFixture,attendanceFixture} from './helpers/payroll-qualification-fixture'
 import {evaluateFormula} from '../src/modules/payroll/itemCalculation'
 const repo=new IndexedDbHrRepository();await repo.initialize();const service=new PayrollService(repo),ctx=await repo.policyContext(),employees=await repo.listEmployees(),before=await repo.exportDatabase(),monthly=await service.attendance(),daily=await service.dailyAttendance()
 const rules=ctx.documents.find(d=>d.purpose==='WORK_RULES')!,standards=documentStandards(rules)
@@ -28,7 +29,8 @@ const detail=payrollDetail({run:{...run,itemSnapshot:items},entry:input,result})
 const fixed=items.map(i=>i.code==='P108'?{...i,calculationMode:'MANUAL' as const,manualAmount:150000,fixedEligibility:{employmentIds:[input.employmentId],condition:'직책 임명'}}:i)
 const manual=calculatePayrollEntry({...input,itemAmounts:{P108:80000}},run.period,fixed);assert.equal(manual.calculationEvidence?.find(e=>e.code==='P108')?.formula,'직원별입력금액');assert.equal(manual.appliedItemAmounts?.P108,80000)
 const legacy={...result,calculationEvidence:undefined,appliedItemAmounts:undefined};const legacyBefore=JSON.stringify(legacy);assert(payrollDetail({run,entry,result:legacy})['계산 근거 원천 확인']);assert.equal(JSON.stringify(legacy),legacyBefore)
-await service.saveAttendanceBatch((await service.entries(run.id)).map(en=>({...raw,id:'WORK-TIME-TEST-ATT-'+en.employmentId,employmentId:en.employmentId,period:run.period,confirmedAt:undefined,confirmedBy:undefined})),[],'격리 테스트 근태');
+for(const other of await service.entries(run.id))if(other.id!==entry.id)await service.deleteEntry(run.id,other.employmentId)
+await qualifyFixture(repo,entry.employmentId);await attendanceFixture(repo,entry.employmentId,run.period,'2026-11-14')
 await service.calculate(run.id);await service.status(run.id,'CONFIRMED');await service.closeAttendance(run.period);await service.status(run.id,'CLOSED');await service.status(run.id,'PAID')
 const locked=await service.results(run.id),savedEntries=await service.entries(run.id);const outputBefore=JSON.stringify(locked);locked.forEach(result=>payrollDetail({run,entry:savedEntries.find(e=>e.employmentId===result.employmentId)!,result}));assert.equal(JSON.stringify(await service.results(run.id)),outputBefore)
 await assert.rejects(service.calculate(run.id));const backup=await repo.exportDatabase();await repo.importDatabase(backup);assert.deepEqual(await service.results(run.id),locked)
