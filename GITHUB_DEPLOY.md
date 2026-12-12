@@ -1,7 +1,7 @@
 # lemonpAI GitHub Pages 배포
 
-대상 저장소: https://github.com/very8erry/hr-erp-prototype
-예상 사이트 주소: https://very8erry.github.io/hr-erp-prototype/
+대상 저장소: https://github.com/very8erry/lemonpai-hris-prototype
+예상 사이트 주소: https://very8erry.github.io/lemonpai-hris-prototype/
 
 ## 최초 설정
 

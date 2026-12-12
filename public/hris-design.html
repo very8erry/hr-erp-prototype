@@ -4460,7 +4460,7 @@ const D={
   ],
   "sha": "ba1d38e3b46e226da776b0ea26018332d8476d6d",
   "date": "2026-12-12",
-  "site": "https://very8erry.github.io/hr-erp-prototype/",
+  "site": "https://very8erry.github.io/lemonpai-hris-prototype/",
   "reviewSha": "962bfe20cfd162cd8fb52aa471fc6419b3a325bf",
   "referenceImages": [
     [
@@ -11392,7 +11392,7 @@ const D={
 let current='requirements',selectedModule='PAY',selectedFeature='F-PAY-01',compareFilter='전체';
 const pages=[['기준','requirements','요구사항정의서'],['기획','prd','PRD'],['기획','spec','기능명세서'],['기획','process','업무 프로세스 정의서'],['기획','flow','유저플로우'],['설계','concept','개념적 데이터 모델'],['설계','erd','논리적 ERD'],['설계','wire','와이어프레임'],['설계','system','상세 시스템 설계'],['검토','compare','기획 ↔ 설계 정합성']];
 const sectionHeading=(a,b)=>`<h2>${a}</h2><p class="lead">${b}</p>`,btn=(text,action)=>`<button class="btn" onclick="${action}">${text}</button>`,tag=s=>`<span class="tag ${/불일치|실패/.test(s)?'bad':/통과|일치$/.test(s)&&!s.includes('부분')?'good':/검증|부분|필요/.test(s)?'warn':'blue'}">${esc(s)}</span>`;
-const m=()=>D.modules.find(x=>x.id===selectedModule),allFeatures=()=>D.modules.flatMap(g=>g.features.map(f=>({...f,module:g}))),codeLink=(p,line)=>`<a href="https://github.com/very8erry/hr-erp-prototype/blob/codex/workflow-integrity-review/${p}${line?'#L'+line:''}" target="_blank" rel="noopener" title="검토한 수정 브랜치의 실제 소스">${esc(p)}${line?':'+line:''}</a>`;
+const m=()=>D.modules.find(x=>x.id===selectedModule),allFeatures=()=>D.modules.flatMap(g=>g.features.map(f=>({...f,module:g}))),codeLink=(p,line)=>`<a href="https://github.com/very8erry/lemonpai-hris-prototype/blob/main/${p}${line?'#L'+line:''}" target="_blank" rel="noopener" title="검토한 수정 브랜치의 실제 소스">${esc(p)}${line?':'+line:''}</a>`;
 function modal(html){$('#modalBody').innerHTML=html;$('#dialog').showModal()}
 function nav(page,group){if(group)selectedModule=group;current=page;render();window.scrollTo(0,0)}
 function pickModule(id){selectedModule=id;selectedFeature=m().features[0].id;render()}
