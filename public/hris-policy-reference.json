@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-08.1",
+  "version": "2026-12-12.1",
   "scope": "공지 첨부를 기반으로 한 HR 실습 기준. 기존 문서는 검토안이며 법정 신고·승인 완료로 바꾸지 않음.",
   "sources": [
     {
@@ -32,7 +32,7 @@
     },
     {
       "file": "src/modules/payroll/policyRegistry.ts",
-      "sha256": "abc0413f46869480c34aa7534f107d32fe11972f77c7819c4eadf91b7a362588"
+      "sha256": "41b1371e7f397dd332b536cd6fc15e9eb74fe56996a2d3903cc61b41435ca592"
     },
     {
       "file": "src/modules/payroll/payrollParameters.ts",
@@ -52,7 +52,7 @@
     },
     {
       "file": "src/modules/payroll/wageStatement.ts",
-      "sha256": "dae7460835ae1057c6f3fa039951cdefd024bf776c074ca60847405e8b1ca7df"
+      "sha256": "e858647d9b5160a0da8a43c5f6961e57f98b59ee59f1d494420d03018a36c314"
     },
     {
       "file": "src/modules/attendance/timeBreakdown.ts",
@@ -60,7 +60,7 @@
     },
     {
       "file": "src/modules/payroll/wageStatementAudit.ts",
-      "sha256": "3ab07db965eee36b9d6f717cfa43a99b8eda0ba040379be3887a6065d19cbe60"
+      "sha256": "3c3f437968cc7fa47e74a7103a6a203d2d91a1453b572de7ef5e4c1dddd48683"
     },
     {
       "file": "src/modules/payroll/insuranceQualification.ts",
@@ -191,7 +191,7 @@
   ],
   "reviewDifferences": [
     "취업규칙은 검토중·시행일 미정",
-    "통상근무 기준13개 기존값 일치",
+    "통상근무 기준 13개 기존값 일치. 등록된 시차근무는 통상근무 시각과 분리하고 근로시간과 휴게는 함께 대조",
     "육아기 기존 계약157시간 / 주30+주휴6 환산 참고값156시간: 기존 계약 유지·검토 필요",
     "일용직 일급÷8시간 기준은 원문에 별도 명시 없음: 기존값 유지·계약 검토 필요"
   ],

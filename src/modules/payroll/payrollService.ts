@@ -51,6 +51,7 @@ export class PayrollService {
   constructor(private readonly repository: PayrollRepository) {}
 
   confirmRecords(section:ConfirmSection,ids:string[]){return this.repository.confirmRecords(section,ids)}
+  payrollTimeRecords(employmentId:string,period:string){return this.repository.payrollTimeRecords(employmentId,period)}
   dailyAttendance(){return this.repository.listAttendanceDailyRecords()}
   leaveCases(){return this.repository.listLeaveCases()}
   saveLeaveCase(row:LeaveCase){return this.repository.saveLeaveCase(row)}

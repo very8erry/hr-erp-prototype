@@ -42,9 +42,11 @@ assert(wageStatementAudit({...row,run:{...row.run,attendanceStale:true}}).some(c
 assert(wageStatementAudit({...row,result:{...result,incomeTax:result.incomeTax+100}}).some(c=>!c.ok&&c.label==='공제항목별 금액'))
 assert(wageStatementAudit({...row,result:{...result,grossPay:result.grossPay+100}}).some(c=>!c.ok&&c.label==='지급항목별 금액'))
 assert(wageStatementAudit({...row,result:{...result,calculationEvidence:undefined}}).some(c=>!c.ok&&c.label==='항목별 계산 방법'))
-const html=wageStatementHtml({...row,entry:{...entry,employeeNameSnapshot:'<img src=x onerror=alert(1)>'}},'<script>bad()</script>');assert(!html.includes('<script>'));assert(!html.includes('<img'));assert(html.includes('&lt;img'));assert(html.includes('월 기록된 휴게시간'));assert(html.includes('연장근로시간'));assert(html.includes('검토용 · 급여 미확정'))
-assert(wageStatementHtml({...row,run:{...row.run,status:'PAID'}},'가상회사').includes('필수 기재항목 대조 완료'))
-assert(wageStatementHtml({...row,result:{...result,calculationEvidence:undefined}},'가상회사').includes('검토용 · 필수 항목 확인 필요'))
+const html=wageStatementHtml({...row,entry:{...entry,employeeNameSnapshot:'<img src=x onerror=alert(1)>'}},'<script>bad()</script>');assert(!html.includes('<script>'));assert(!html.includes('<img'));assert(html.includes('&lt;img'));assert(!html.includes('월 기록된 휴게시간'));assert(html.includes('연장근로수당 (2시간)'));assert(html.includes('급여 미확정'))
+const issued=wageStatementHtml({...row,run:{...row.run,status:'PAID'}},'가상회사')
+for(const field of ['급여명세서','성명 / 사번','2026-02-25','지급 내역','공제 내역','총지급액','총공제액','실지급액','통상시급','× 2시간 × 1.5',result.netPay.toLocaleString('ko-KR')])assert(issued.includes(field),field)
+for(const field of ['급여 미확정','미리보기','원천','기재항목 대조','월 기록된 휴게시간','round('])assert(!issued.includes(field),field)
+assert(!wageStatementHtml({...row,result:{...result,calculationEvidence:undefined}},'가상회사').includes('필수 항목 확인 필요'))
 const detail=payrollDetail(row);assert.equal(detail['월 기록된 휴게시간'],19);assert.equal(detail['근태 기준 · 월 통상임금 산정 기준시간'],209)
 assert.equal(JSON.stringify(row),saved,'statement audit/export cannot mutate immutable payroll data')
 const backup=await repo.exportDatabase();await repo.importDatabase(backup);assert.deepEqual((await repo.exportDatabase()).data.payrollResults,backup.data.payrollResults)
@@ -52,3 +54,15 @@ console.log('PASS wage statement mandatory groups, totals, formula replay, premi
 
 assert(wageStatementAudit({...row,entry:{...entry,calculationInputs:{...entry.calculationInputs,overtimeHours:10}}}).some(c=>!c.ok&&c.label==='근태 원천·계산 시간 대조'))
 console.log('PASS statement cannot mark stale 2-hour vs 10-hour snapshots as fully reviewed')
+
+const mixedEntry={...entry,calculationInputs:{...entry.calculationInputs,nightHours:1,holidayHours:10,holidayOvertimeHours:2},
+ attendanceBasisSnapshot:{...entry.attendanceBasisSnapshot,premiumTimes:entry.attendanceBasisSnapshot.premiumTimes!.map((d,i)=>i?d:{...d,nightHours:1,holidayHours:10,holidayOvertimeHours:2})}}
+const mixedResult=calculatePayrollEntry(mixedEntry,run.period,items)
+const mixed={...row,run:{...row.run,status:'PAID' as const},entry:mixedEntry,result:mixedResult}
+assert.deepEqual(wageStatementAudit(mixed).filter(c=>!c.ok),[])
+const mixedHtml=wageStatementHtml(mixed,'가상회사')
+for(const s of ['× 1시간 × 0.5','10시간 × 1.5','8시간 초과 2시간 × 0.5'])assert(mixedHtml.includes(s),s)
+assert(!mixedHtml.includes('미리보기'))
+const conflict={...mixed,entry:{...mixed.entry,calculationInputs:{...mixedEntry.calculationInputs,holidayOvertimeHours:1}}}
+assert(wageStatementHtml(conflict,'가상회사').includes('미리보기'))
+console.log('PASS stored overtime, overlapping night pay, holiday and over-eight-hour calculation methods')

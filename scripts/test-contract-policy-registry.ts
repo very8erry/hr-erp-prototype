@@ -31,3 +31,21 @@ const pending=policyRegistry({...ctx,documents:[{...document,reviewRequired:true
 console.log('PASS contractual/calendar month planning; 209 denominator separate; leave, absence, weekly rest, missing records, overtime overlap, hire/termination and effective-date changes; registry compares actual persisted sources')
 
 const full=extractPolicyStandards('월요일부터 금요일까지, 1일 8시간, 1주 40시간. 09:00부터 18:00까지. 표준 휴게시간은 12:00부터 13:00까지 1시간. 주휴일은 일요일. 월 209시간. 임금지급일 매월 25일','2026-01-01');const fullRows=policyRegistry({...ctx,documents:[{...document,standards:full}]},'2026-11-01');assert.equal(fullRows.length,13);assert(fullRows.every(r=>r.state==='일치'));assert(fullRows.some(r=>r.sourceKind==='DERIVED'&&r.key==='averageMonthlyPaidRest'));assert.equal(policyRegistry({...ctx,settings:[{...setting,ordinaryMonthlyHours:180}],documents:[{...document,reviewRequired:true}]},'2026-11-01').filter(r=>r.mismatch).length,0);console.log('PASS explicit document schedule/rest extraction, derived monthly figures and unapproved-rule warning separation')
+
+const staggered=[
+ {...schedule,id:'WS-FLEX-0800',name:'시차근무 08-17',startTime:'08:00',endTime:'17:00'},
+ {...schedule,id:'WS-FLEX-1000',name:'시차근무 10-19',startTime:'10:00',endTime:'19:00'}
+]
+const mixed={...ctx,schedules:[schedule,...staggered],settings:[setting,...staggered.map((s,i)=>({...setting,employmentId:'F'+i,id:'F'+i,workScheduleId:s.id}))]}
+const clockRows=(context:typeof mixed)=>policyRegistry(context,'2026-11-01').filter(r=>['startTime','endTime'].includes(r.key))
+assert.deepEqual(clockRows(mixed).map(r=>r.actualValue),['09:00','18:00'])
+assert(clockRows(mixed).every(r=>r.state==='일치'))
+assert(clockRows({...mixed,settings:mixed.settings.slice(1)}).every(r=>r.state==='미연결'))
+const shifted={...mixed,schedules:[{...schedule,startTime:'08:00',endTime:'17:00'},...staggered]}
+assert.equal(clockRows(shifted).filter(r=>r.mismatch).length,2)
+assert.equal(clockRows({...shifted,documents:[{...document,reviewRequired:true}]}).filter(r=>r.mismatch).length,0)
+assert.equal(clockRows({...shifted,documents:[{...document,effectiveTo:'2026-10-01'}]}).filter(r=>r.mismatch).length,0)
+const explicit={...c,kind:'STANDARD' as const,startTime:'10:00',endTime:'19:00',from:'2026-11-01'}
+assert(clockRows({...mixed,settings:[setting,{...mixed.settings[1],contracts:[explicit]}]}).every(r=>r.mismatch))
+assert(policyRegistry({...mixed,schedules:[schedule,{...staggered[0],breakMinutes:90},staggered[1]]},'2026-11-01').some(r=>r.key==='weeklyHours'&&r.mismatch))
+console.log('PASS standard clocks, staggered hours, explicit contracts, expired and draft policies')
