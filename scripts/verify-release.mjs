@@ -95,7 +95,7 @@ const withholdingAtomic=spawnSync(process.execPath,['--import','tsx',path.join(r
 
 for(const script of ['test-policy-alignment.ts','test-policy-registration.ts','test-policy-preservation.ts']){const check=spawnSync(process.execPath,['--import','tsx',path.join(root,'scripts',script)],{cwd:root,stdio:'inherit'});if(check.status!==0)process.exit(1)}
 
-for(const script of ['test-payroll-a-ghij.ts','test-payroll-premium-controls.ts','test-payroll-qualification-flow.ts','test-payroll-control-edges.ts','test-payroll-demo-review.ts','test-policy-payroll-workflow.ts','test-contract-policy-registry.ts','test-policy-storage.ts','test-work-time-links.ts','test-work-time-integration.ts','test-wage-time-breakdown.ts']){const check=spawnSync(process.execPath,['--import','tsx',path.join(root,'scripts',script)],{cwd:root,stdio:'inherit'});if(check.status!==0)process.exit(1)}
+for(const script of ['test-payslip-delivery.tsx','test-payroll-a-ghij.ts','test-payroll-premium-controls.ts','test-payroll-qualification-flow.ts','test-payroll-control-edges.ts','test-payroll-demo-review.ts','test-policy-payroll-workflow.ts','test-contract-policy-registry.ts','test-policy-storage.ts','test-work-time-links.ts','test-work-time-integration.ts','test-wage-time-breakdown.ts']){const check=spawnSync(process.execPath,['--import','tsx',path.join(root,'scripts',script)],{cwd:root,stdio:'inherit'});if(check.status!==0)process.exit(1)}
 
 const designCurrent=spawnSync(process.execPath,['--import','tsx',path.join(root,'scripts/test-design-current.ts')],{cwd:root,stdio:'inherit'});if(designCurrent.status!==0)process.exit(1)
 

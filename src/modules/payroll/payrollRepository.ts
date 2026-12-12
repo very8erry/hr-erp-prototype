@@ -61,6 +61,7 @@ export interface PayrollRepository {
   ensureDemoHistory():Promise<void>
 
   confirmRecords(section:ConfirmSection,ids:string[]):Promise<void>
+  payrollTimeRecords(employmentId:string,period:string):Promise<{monthly:AttendanceMonthlySummary|null;days:AttendanceDailyRecord[]}>
   listAttendanceDailyRecords():Promise<AttendanceDailyRecord[]>
   listLeaveCases():Promise<LeaveCase[]>
   saveLeaveCase(row:LeaveCase):Promise<void>

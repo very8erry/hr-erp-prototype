@@ -13,12 +13,16 @@ const results:Column[]=(Object.entries({taxableEarnings:'과세급여',nonTaxabl
 export const payrollColumns:Column[]=[...identity,...Object.entries(inputLabels).map(([key,label])=>({label,editable:true,read:(r:PayrollRow)=>r.entry[key as EditableKey]})),...Object.entries(amountLabels).map(([code,label])=>({label,editable:true,read:(r:PayrollRow)=>r.entry.itemAmounts?.[code]??0})),...Object.entries(insuranceLabels).map(([key,label])=>({label,editable:true,read:(r:PayrollRow)=>r.entry.insuranceOverrides?.[key as keyof typeof insuranceLabels]??''})),...results,...Object.entries(basisLabels).map(([key,label])=>({label:'근태 기준 · '+label,read:(r:PayrollRow)=>r.entry.attendanceBasisSnapshot?.[key as keyof typeof basisLabels]??''})),...timeBreakdownLabels.map((label,i)=>({label,read:(r:PayrollRow)=>timeBreakdownFields(r.entry.attendanceBasisSnapshot)[i][1]})),...(['P120','P121','P122'] as const).map(code=>({label:{P120:'산출 연장수당',P121:'산출 야간수당',P122:'산출 휴일수당'}[code],read:(r:PayrollRow)=>r.result?.appliedItemAmounts?.[code]??''})),{label:'상태',read:r=>({DRAFT:'입력',CALCULATED:'계산',VALIDATED:'검증 완료',CONFIRMED:'확정',CLOSED:'마감',PAID:'지급 완료'})[r.run.status]},{label:'계산 경고',read:r=>r.result?.warnings.join(' / ')??''},{label:'오류',read:r=>r.result?.errors.join(' / ')??''},{label:'메모',editable:true,read:r=>r.entry.memo}]
 export const payrollHeaders=payrollColumns.map(c=>c.label)
 export const payrollValues=(row:PayrollRow)=>payrollColumns.map(c=>c.read(row))
-export const payrollDetail=(row:PayrollRow)=>Object.fromEntries(payrollColumns.map(c=>{
+export const payrollDetail=(row:PayrollRow)=>Object.fromEntries(payrollColumns.filter(c=>row.entry.attendanceBasisSnapshot||!c.label.startsWith('근태 기준 · ')&&!timeBreakdownLabels.some(label=>label===c.label)).map(c=>{
  const inputs=row.entry.calculationInputs
  const hours:Record<string,string>={ '산출 연장수당':`${inputs?.overtimeHours??0}시간`, '산출 야간수당':`${inputs?.nightHours??0}시간`, '산출 휴일수당':`${inputs?.holidayHours??0}시간 · 8시간 초과 ${inputs?.holidayOvertimeHours??0}시간` }
  const value=c.read(row)
+ if(c.label in hours&&row.result&&value==='')return [c.label,inputs?hours[c.label]+' · 산출액 별도 미보관':'항목별 금액 미보관']
  return [c.label,c.label in hours?`${typeof value==='number'?value.toLocaleString('ko-KR')+'원':value||'미계산'} (${inputs?hours[c.label]:'수기 금액 · 시간 미연동'})`:value]
-}).concat((row.result?.premiumCalculationDetails??[]).filter(d=>d.hours>0).map((d,i)=>[`${d.code} 계약별 단가 ${i+1}`,`${d.hours}시간 × 시급 ${d.hourlyRate.toLocaleString('ko-KR',{maximumFractionDigits:2})}원 · 월 환산 ${d.monthlyHours}시간 · 기본급 비율 ${d.companyPayRate} · 산출 ${d.amount.toLocaleString()}원`])).concat(wageStatementFields(row)))
+}).filter(([label,value])=>!(typeof label==='string'&&(
+ label.startsWith('산출 ')&&value==='항목별 금액 미보관'||
+ timeBreakdownLabels.some(k=>k===label)&&value==='원천 확인 필요'
+))).concat((row.result?.premiumCalculationDetails??[]).filter(d=>d.hours>0).map((d,i)=>[`${d.code} 계약별 단가 ${i+1}`,`${d.hours}시간 × 시급 ${d.hourlyRate.toLocaleString('ko-KR',{maximumFractionDigits:2})}원 · 월 환산 ${d.monthlyHours}시간 · 기본급 비율 ${d.companyPayRate} · 산출 ${d.amount.toLocaleString()}원`])).concat(wageStatementFields(row)))
 export function parsePayrollRows(data:Record<string,unknown>[],run:PayrollRun,entries:PayrollEntry[]):PayrollEntryInput[]{
   if(!data.length)throw new Error('급여 입력 데이터가 없습니다.')
   const seen=new Set<string>()

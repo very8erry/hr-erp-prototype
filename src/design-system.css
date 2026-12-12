@@ -286,3 +286,72 @@ tfoot td { background:#fafafa;border-top:1px solid var(--border);font-size:12px;
 .payrollRunHeader .inlineFields { display:flex; align-items:flex-end; gap:10px; }
 .payrollRunHeader .inlineFields button,.payrollRunHeader input,.payrollRunHeader select { height:40px; }
 .payrollRunHeader > :last-child { margin-left:auto; }
+
+/* Payroll filing and rule review: aligned controls, compact working tables. */
+.compactFormToolbar{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.compactFormToolbar>label{display:grid;gap:6px;font-size:12px;color:#637080}
+.compactFormToolbar input[type=number]{width:100px}
+.compactFormToolbar input[type=date]{width:158px}
+.compactFormToolbar select{min-width:176px}
+.compactFormToolbar>button,.compactFormToolbar>a{height:36px;display:inline-flex;align-items:center}
+.compactCheck{display:flex;align-items:center;gap:8px;font-size:12px;margin:10px 0 18px;color:#5d6470}
+.compactCheck input{width:16px;height:16px;margin:0}
+.simplifiedEarnedPanel .filingActions{gap:8px;margin:12px 0 16px;padding-top:14px;border-top:1px solid var(--border)}
+.simplifiedEarnedPanel .filingActions>div{display:contents}
+.policyRegistryHeader{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;border-bottom:1px solid var(--border);padding-bottom:14px;margin-bottom:18px}
+.policyRegistryHeader h3,.policyRegistryHeader .compactFormToolbar{margin:0}
+.policyDocumentCard{margin:14px 0;border:1px solid var(--border);border-radius:10px;padding:14px}
+.policyDocumentCard>summary{font-size:14px;font-weight:600;cursor:pointer}
+.policyDocumentActions{padding:12px 0;margin-bottom:8px}
+.policyRegistryPanel h4{margin:16px 0 10px;font-size:13px}
+.policyRegistryPanel th,.policyRegistryPanel td{padding:8px 10px;line-height:1.5;white-space:normal;min-width:72px;max-width:320px}
+.policyRegistryPanel .dataTableViewport .ruleValues{table-layout:fixed;width:100%;min-width:973px}
+.ruleValues th:nth-child(1){width:15%}.ruleValues th:nth-child(2){width:11%}.ruleValues th:nth-child(3){width:14%}
+.ruleValues th:nth-child(4){width:6%}.ruleValues th:nth-child(5){width:13%}.ruleValues th:nth-child(6){width:16%}
+.ruleValues th:nth-child(8){width:114px}
+.policyRegistryPanel .ruleValues :is(td,th){min-width:0;white-space:normal!important;overflow-wrap:anywhere;word-break:keep-all;padding:9px 8px}
+.ruleValues td small{display:block;margin-top:3px;color:#637080;font-size:11px}
+.ruleValues td button{font-size:11px;padding:6px 9px}
+.policyRegistryPanel .workRuleConnectionNotes{border-top:1px solid var(--border);margin-top:18px;padding-top:4px}
+.yearEndLedgerYear{display:flex;align-items:center;gap:10px;margin-top:20px;font-size:13px}.yearEndLedgerYear input{width:96px}
+.yearEndReviewToolbar{display:grid;grid-template-columns:96px minmax(150px,210px) minmax(190px,300px) auto;align-items:end;justify-content:start;gap:12px}
+.yearEndReviewToolbar label{display:grid;gap:6px;font-size:12px;color:#637080}
+.yearEndReviewToolbar input,.yearEndReviewToolbar select,.yearEndReviewToolbar>button{height:36px;min-height:36px;width:100%}
+.reviewEmployeeSearch{position:relative}
+.reviewSearchResults{position:absolute;top:100%;left:0;right:0;z-index:15;background:white;box-shadow:0 6px 24px #17203324;border:1px solid var(--border);border-radius:8px;max-height:280px;overflow:auto;padding:4px}
+.reviewSearchResults>button{width:100%;height:auto;min-height:32px;justify-content:space-between;text-align:left;padding:8px;border:0;box-shadow:none;gap:8px}
+.reviewSearchResults small{font-size:10px;color:#637080}
+.reviewSummary{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:14px 0 6px;font-size:12px;color:#637080}
+.reviewSummary strong{color:#29323d}
+.yearEndReview .yearEndReviewTable{min-width:950px;width:100%;table-layout:fixed}
+.yearEndReviewTable th,.yearEndReviewTable td{padding:8px 10px!important;white-space:normal!important;vertical-align:middle;font-size:12px}
+.yearEndReviewTable input,.yearEndReviewTable select{min-width:0;width:100%}
+.yearEndReviewTable textarea{padding:6px 8px;resize:vertical}
+.reviewerFields{display:grid;gap:5px}
+.reviewAttachment{display:inline-flex;align-items:center;gap:5px;cursor:pointer;border:1px solid var(--border);border-radius:6px;padding:6px 9px;white-space:nowrap}
+.reviewAttachment:has(input:disabled){opacity:.45;cursor:default}
+.reviewFile{display:flex;align-items:center;gap:6px;margin-top:4px}.reviewFile a{max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.reviewFile button{min-height:24px;height:24px;padding:2px 5px;font-size:10px}
+.yearEndRequirements{margin-top:16px}.yearEndRequirements>summary{margin-bottom:10px;cursor:pointer;font-size:13px}.yearEndRequirements .formGrid{margin-bottom:8px}
+@media(max-width:760px){.yearEndReviewToolbar{grid-template-columns:80px minmax(115px,1fr)}.policyRegistryHeader{align-items:start;flex-direction:column}}
+
+.policyDocumentCard>summary span{margin-left:8px;font-size:12px;font-weight:400;color:#576477}
+.staggeredClocks{display:block;margin-top:4px;color:#556479;font-size:11px}
+.statementActions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.statementActions strong{font-size:13px;line-height:1.6;font-weight:600;flex:1 1 240px}
+.statementActions .toolbar{margin:0;gap:8px;justify-content:flex-end}
+.yearEndReview .yearEndReviewTable input[type=file]{display:none}
+.yearEndReview .yearEndReviewTable [data-slot],.yearEndReview .yearEndReviewTable select{font-size:12px}
+.yearEndReview .reviewSearchResults>button:hover,.yearEndReview .reviewSearchResults>button[aria-selected=true]{background:#edf2f7;color:#172533}
+.yearEndReview .yearEndReviewTable :is(input:not([type=file]),select){height:32px!important;min-height:32px!important;padding:4px 6px!important;font-size:12px!important}
+.yearEndReview .yearEndReviewTable select[data-slot]{padding-right:22px!important}
+.yearEndReview .yearEndReviewTable textarea{font-size:12px;min-height:44px;height:46px}
+.yearEndReview .yearEndReviewTable th:nth-child(1){width:16%}
+.yearEndReview .yearEndReviewTable th:nth-child(2){width:21%}
+.yearEndReview .yearEndReviewTable th:nth-child(3){width:112px}
+.yearEndReview .yearEndReviewTable th:nth-child(4){width:222px}
+.yearEndReview .yearEndReviewTable th:nth-child(5){width:auto}
+.yearEndReview .yearEndReviewTable th:nth-child(6){width:118px}
+.yearEndReview .reviewerFields{grid-template-columns:minmax(60px,1fr) 129px;align-items:center}
+.compactFormToolbar :is(input,select,button,a),.yearEndReviewToolbar :is(input,select,button:not([role=option])){height:36px!important;min-height:36px!important}
+.compactFormToolbar>a{gap:4px;color:#425979;text-decoration:underline;text-underline-offset:3px;font-size:13px}
+.simplifiedEarnedPanel .filingActions :is(button,.fileButton){height:36px;min-height:36px;display:inline-flex;align-items:center;padding:6px 12px}

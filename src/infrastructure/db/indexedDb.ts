@@ -1,3 +1,4 @@
+import {wageStatementAudit} from '../../modules/payroll/wageStatementAudit'
 import {editInsurance} from './insuranceRepository'
 import {derivePremiumTime,weekOf,premiumSourceSignature,premiumRecordWindow} from '../../modules/attendance/premiumTime'
 import {applyInsurance,resolveInsurance,qualificationWindow,beforeQualification} from '../../modules/payroll/insuranceQualification'
@@ -843,6 +844,9 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
     const previousMap=new Map(previousResults.map((result)=>[result.employmentId,result]))
     const results=entries.map((entry)=>{
       const result=calculatePayrollEntry(entry,run.period,items,effectiveOverrides,leaves,run.payDate,settlementSettings)
+      // Check employee-copy completeness at calculation time; legacy paid rows are never recalculated here.
+      const audit=wageStatementAudit({run:{...run,attendanceStale:false,itemSnapshot:items},entry,result})
+      result.warnings.push(...audit.filter(check=>!check.ok).map(check=>'명세서: '+check.label))
       const previous=previousMap.get(entry.employmentId)
       if(previous && previous.grossPay>0){
         const change=(result.grossPay-previous.grossPay)/previous.grossPay
@@ -1179,6 +1183,20 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
     results.filter(r=>stale.some(run=>run.id===r.runId)).forEach(r=>tx.objectStore(STORES.payrollResults).delete(r.id));
     safeAdded.forEach(r=>tx.objectStore(STORES.leaveCases).put(r));days.forEach(r=>tx.objectStore(STORES.attendanceDailyRecords).put(r));months.forEach(r=>tx.objectStore(STORES.attendanceMonthlySummaries).put(r));tx.objectStore(STORES.company).put({...liveCompany,demoScenarioVersion:4});tx.objectStore(STORES.auditLogs).put({id:crypto.randomUUID(),occurredAt:now,actor:'SYSTEM',action:'ADD_UNCONFIRMED_DEMO_SCENARIOS_V7',entityType:'ATTENDANCE',entityId:'DEMO',detail:JSON.stringify({daily:days.length,months:months.length,protected:'master / confirmed / closed / manual / imported'})});await done
   }
+  // Paid entries predating time snapshots can refer to their own month without
+  // applying today's contract, regenerating demo data or writing to the ledger.
+  async payrollTimeRecords(employmentId:string,period:string){
+    const tx=this.requireDb().transaction([STORES.attendanceMonthlySummaries,STORES.attendanceDailyRecords],'readonly')
+    const dates=IDBKeyRange.bound([employmentId,monthStart(period)],[employmentId,monthEnd(period)])
+    const [months,days]=await Promise.all([
+      requestToPromise<AttendanceMonthlySummary[]>(tx.objectStore(STORES.attendanceMonthlySummaries).index('byEmploymentPeriod').getAll([employmentId,period])),
+      requestToPromise<AttendanceDailyRecord[]>(tx.objectStore(STORES.attendanceDailyRecords).index('byEmployeeDate').getAll(dates)),
+      txDone(tx)
+    ])
+    if(months.length>1)throw new Error('같은 직원의 월 근태가 중복되어 시간을 표시하지 않았습니다.')
+    return {monthly:months[0]??null,days}
+  }
+
   async listAttendanceDailyRecords():Promise<AttendanceDailyRecord[]> { return this.getAll(STORES.attendanceDailyRecords) }
   async listLeaveCases():Promise<LeaveCase[]> { return this.getAll(STORES.leaveCases) }
 
